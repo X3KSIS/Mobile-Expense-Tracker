@@ -20,6 +20,7 @@ class ReportKpis extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vs = formatMonthShort(previous.month);
+    final hasPrevious = previous.income != 0 || previous.expenses != 0;
     final colors = context.colors;
     return Container(
       decoration: BoxDecoration(
@@ -38,6 +39,7 @@ class ReportKpis extends StatelessWidget {
               previous: previous.expenses,
               upIsGood: false,
               vs: vs,
+              hasPrevious: hasPrevious,
               large: true,
             ),
           ),
@@ -55,6 +57,7 @@ class ReportKpis extends StatelessWidget {
                       previous: previous.income,
                       upIsGood: true,
                       vs: vs,
+                      hasPrevious: hasPrevious,
                     ),
                   ),
                 ),
@@ -68,6 +71,7 @@ class ReportKpis extends StatelessWidget {
                       previous: previous.net,
                       upIsGood: true,
                       vs: vs,
+                      hasPrevious: hasPrevious,
                     ),
                   ),
                 ),
@@ -88,6 +92,7 @@ class _Figure extends StatelessWidget {
     required this.previous,
     required this.upIsGood,
     required this.vs,
+    required this.hasPrevious,
     this.large = false,
   });
 
@@ -96,6 +101,7 @@ class _Figure extends StatelessWidget {
   final double previous;
   final bool upIsGood;
   final String vs;
+  final bool hasPrevious;
   final bool large;
 
   @override
@@ -121,7 +127,13 @@ class _Figure extends StatelessWidget {
             ),
           ),
           const SizedBox(height: Dimens.gapXs),
-          _Delta(value: value, previous: previous, upIsGood: upIsGood, vs: vs),
+          _Delta(
+            value: value,
+            previous: previous,
+            upIsGood: upIsGood,
+            vs: vs,
+            hasPrevious: hasPrevious,
+          ),
         ],
       ),
     );
@@ -134,6 +146,7 @@ class _Delta extends StatelessWidget {
     required this.previous,
     required this.upIsGood,
     required this.vs,
+    required this.hasPrevious,
   });
 
   final double value;
@@ -141,12 +154,19 @@ class _Delta extends StatelessWidget {
   final bool upIsGood;
   final String vs;
 
+  /// Whether anything was recorded in the previous month.
+  final bool hasPrevious;
+
   @override
   Widget build(BuildContext context) {
     final change = value - previous;
     if (previous == 0 || change == 0) {
       return Text(
-        previous == 0 ? 'No data for $vs' : 'Same as $vs',
+        !hasPrevious
+            ? 'Nothing recorded in $vs'
+            : change == 0
+            ? 'Same as $vs'
+            : '${formatZmw(0)} in $vs',
         style: context.text.caption,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,

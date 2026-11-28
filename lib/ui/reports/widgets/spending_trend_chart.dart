@@ -25,7 +25,6 @@ class SpendingTrendChart extends StatelessWidget {
   final ValueChanged<DateTime> onSelected;
 
   static const double _axisWidth = 36;
-  static const double _labelRoom = 20;
 
   /// Rounds [value] up to a clean axis maximum (1, 1.2, 1.5, 2, 2.5, 3, 4,
   /// 5, 6 or 8 times a power of ten), so the tallest column fills most of
@@ -44,7 +43,23 @@ class SpendingTrendChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = niceCeiling(months.map((m) => m.expenses).fold(0.0, math.max));
-    const plotHeight = Dimens.chartHeight - _labelRoom;
+    final valueStyle = context.text.caption.copyWith(
+      color: context.colors.textPrimary,
+      fontWeight: FontWeight.w700,
+    );
+    // Room above the tallest column for its value label, measured in the
+    // real font and text size so the label never pushes past the chart.
+    final label = TextPainter(
+      text: TextSpan(
+        text: '0',
+        style: DefaultTextStyle.of(context).style.merge(valueStyle),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final plotHeight = Dimens.chartHeight - label.height - Dimens.gapXs;
+    label.dispose();
     return Column(
       children: [
         SizedBox(
@@ -65,6 +80,7 @@ class SpendingTrendChart extends StatelessWidget {
                             child: _Column(
                               totals: m,
                               selected: m.month == selected,
+                              valueStyle: valueStyle,
                               height: plotHeight * (m.expenses / top),
                               onTap: () => onSelected(m.month),
                             ),
@@ -165,12 +181,14 @@ class _Column extends StatelessWidget {
   const _Column({
     required this.totals,
     required this.selected,
+    required this.valueStyle,
     required this.height,
     required this.onTap,
   });
 
   final MonthTotals totals;
   final bool selected;
+  final TextStyle valueStyle;
   final double height;
   final VoidCallback onTap;
 
@@ -194,10 +212,8 @@ class _Column extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: Dimens.gapXs),
                 child: Text(
                   formatCompact(totals.expenses),
-                  style: context.text.caption.copyWith(
-                    color: context.colors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: valueStyle,
+                  maxLines: 1,
                 ),
               ),
             AnimatedContainer(
