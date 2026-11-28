@@ -59,7 +59,7 @@ The 28 to 29 Nov sessions redesigned every main screen and added several feature
 - **New tables need explicit grants** (`grant select, insert, update ... to authenticated`): this project grants nothing by default.
 - **Config:** URL and publishable key are built into `SupabaseConfig`. Never put the secret or service_role key in the app.
 - **Email:** only Supabase's default link email until custom SMTP is set up. The link confirms the account even though the page it opens shows "localhost".
-- **Device database:** Drift schema version 9.
+- **Device database:** Drift schema version 10.
 
 ### How to run and check
 
@@ -71,7 +71,7 @@ The 28 to 29 Nov sessions redesigned every main screen and added several feature
 
 ### Open issues
 
-1. **Transactions may not reach the phone's database file.** On 28 Nov a saved expense was missing from `expense_tracker.sqlite` (last written 10:05:59, no journal or WAL file), while profile and wallet writes landed. Leading theory: a Drift transaction left open and holding later writes in memory. **The force-close check was never done:** add an expense, swipe the app away, reopen, and see whether it is still there. If it's gone, find the `transaction()` that never finishes (sync pull, `openAccount`, category save).
+1. ~~Transactions may not reach the phone's database file.~~ Closed 29 Nov: the force-close check passed (an expense added, the app swiped away and reopened, the expense still there).
 2. **Password reset** opens "localhost": needs custom SMTP plus code-based reset.
 3. **Username sign-in rate limit:** Supabase's per-IP sign-in limit sees the Edge Function's address, so it's shared by all username sign-ins. Fine at this scale.
 4. **Re-running `flutter_native_splash`** may reset the AppCompat launch themes the app lock needs on Android 8 and below. Check `android/app/src/main/res/values*/styles.xml` afterwards.
@@ -86,18 +86,24 @@ The 28 to 29 Nov sessions redesigned every main screen and added several feature
 
 ### Pick up next
 
-1. **Bills on the phone:**
-   - Run migration 9 (`20261129030000_bills.sql`) in the SQL Editor.
-   - Build, then turn on Notification settings → Bill reminders and pick a time.
-   - Add a bill due today and one already overdue. Check the Home overdue banner, the Notifications page, Mark as paid (expense recorded, next date) and "already added".
-   - Check a reminder arrives at the chosen time.
-2. **Open issue 1:** do the force-close check.
+1. **Bills on the phone:** done 29 Nov (adding, overdue on Home and at the top, Mark as paid). A reminder arriving at the chosen time is still unchecked.
+2. **Paying a bill from Add transaction:** check on the phone (see Session 14).
 3. **Next features to consider:**
    - **Receipts:** attach a photo to a transaction (Supabase Storage; `image_picker` already in). Needs a migration and a Storage bucket.
    - **Custom SMTP** in Supabase, then code-based email confirmation (`{{ .Token }}`; the code screen is ready) and code-based password reset.
-   - **Bills polish:** link a recorded payment to a bill automatically when its title matches, and show bills on the Regular payments page.
+   - **Bills polish:** show bills on the Regular payments page (linking payments to bills is done).
    - **Wallets screen redesign:** the last main screen not yet reworked.
 4. **Later:** personal inflation with the price tracker, grocery lists. Direct MoMo and bank APIs wait for the institutions (the seam is ready).
+
+## Session 14: 29 Nov 2026
+
+### Done
+
+- **Sync fix:** sync had been failing since bills because migration 9 wasn't applied, and every failure read "Waiting for connection". `SupabaseRemoteStore` now turns server errors into `RemoteRejectedException`; `SyncStatus.failed` ("Couldn't sync", danger) means the server turned changes down, and the new `SyncStatus.offline` ("Waiting for connection") means no network. The server's message is logged (`Sync failed: ...`).
+- **Connection mark on Home:** a `StatusMark` after the name (online: success circle; offline: danger octagon; online but rejected: warning triangle), with tooltip and spoken label, hidden when signed out. `ConnectivityService` (`connectivity_plus`, approved list) feeds `SyncRepositoryDrift(network:)`: losing the network shows offline at once, and getting it back syncs straight away. Preferences → Home → Show connection status (`show_connection_status`, Drift schema 10, migration 10).
+- **Reports:** the trend chart measured its value label with a fixed 20px, 1px short in the real font, so a selected tallest month overflowed; it now measures the label (`TextPainter` with the merged default style and text scaler). The money card says "Nothing recorded in Oct" for an empty previous month and "ZMW 0.00 in Oct" when only that figure was zero.
+- **Paying a bill from Add transaction:** `BillMatch.find` (`domain/models/bill_match.dart`) matches a new expense to a bill that is overdue or due within 7 days of its date, when a significant word of the bill name (3+ letters, not a filler like "bill") is in the title (spaces and punctuation ignored); most shared words, then soonest due, wins. The Add screen shows "Pays your DStv Compact bill · Due 3 Dec. Next due 3 Jan" with a switch (on by default) under the title; saving moves the bill on and the snackbar says when it is next due. A matched bill also brings its category unless the user picked one (by hand, a Recent shortcut or the opening category). Never offered for income or when editing.
+- **Tests:** widget tests that measure layout now load Plus Jakarta Sans (the default test font hid the chart overflow). The sample transactions no longer swap order between midnight and 3 am.
 
 ## Session 13: 29 Nov 2026
 

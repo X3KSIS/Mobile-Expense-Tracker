@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../domain/models/transaction.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/currency.dart';
+import '../../../utils/dates.dart';
 import '../../core/themes/colors.dart';
 import '../../core/themes/theme.dart';
 import '../../core/themes/dimens.dart';
@@ -18,6 +19,7 @@ import '../../core/ui/wallet_tile.dart';
 import '../../core/ui/skeleton_screens.dart';
 import '../view_models/add_transaction_view_model.dart';
 import 'amount_input.dart';
+import 'bill_link.dart';
 import 'date_chips.dart';
 import 'message_button.dart';
 import 'quick_picks.dart';
@@ -44,7 +46,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     super.initState();
     widget.viewModel.save.addListener(_onSaveChanged);
     widget.viewModel.addListener(_fillInitial);
+    _title.addListener(_onTitleChanged);
   }
+
+  void _onTitleChanged() => widget.viewModel.titleChanged(_title.text);
 
   /// Fills the text fields when the form was opened from a message or to
   /// edit a transaction.
@@ -81,7 +86,12 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     final messenger = ScaffoldMessenger.of(context);
     if (save.completed) {
       final kind = widget.viewModel.isExpense ? 'Expense' : 'Income';
-      final text = widget.viewModel.isEditing ? 'Changes saved' : '$kind saved';
+      final paid = widget.viewModel.paidBill;
+      final text = widget.viewModel.isEditing
+          ? 'Changes saved'
+          : paid != null
+          ? '$kind saved. ${paid.name} next due ${formatDayMonth(paid.nextDue)}.'
+          : '$kind saved';
       // true tells whoever opened the form that it was saved.
       context.pop(true);
       messenger
@@ -366,6 +376,22 @@ class _DetailsSection extends StatelessWidget {
   final TextEditingController title;
   final TextEditingController note;
 
+  Widget _billLink() {
+    final bill = viewModel.billMatch;
+    if (bill == null) {
+      return const SizedBox(key: ValueKey('no-bill'), width: double.infinity);
+    }
+    return Padding(
+      key: ValueKey(bill.id),
+      padding: const EdgeInsets.only(top: Dimens.gapM),
+      child: BillLink(
+        bill: bill,
+        pays: viewModel.paysBill,
+        onChanged: viewModel.setPaysBill,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -379,6 +405,7 @@ class _DetailsSection extends StatelessWidget {
           textCapitalization: TextCapitalization.sentences,
           textInputAction: TextInputAction.next,
         ),
+        FadeSwitcher(child: _billLink()),
         const SizedBox(height: Dimens.gapL),
         DateChips(
           date: viewModel.date,

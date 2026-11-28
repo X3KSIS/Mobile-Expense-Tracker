@@ -1,8 +1,11 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../data/repositories/bill/bill_repository.dart';
 import '../../../data/repositories/category/category_repository.dart';
 import '../../../data/repositories/transaction/transaction_repository.dart';
 import '../../../data/repositories/wallet/wallet_repository.dart';
+import '../../../domain/models/bill.dart';
+import '../../../domain/models/bill_match.dart';
 import '../../../domain/models/money_message.dart';
 import '../../../domain/models/transaction_category.dart';
 import '../../../domain/models/transaction.dart';
@@ -49,6 +52,7 @@ class AddTransactionViewModel extends ChangeNotifier {
     required this._transactionRepository,
     required this._categoryRepository,
     required this._walletRepository,
+    this._billRepository,
     TransactionType initialType = TransactionType.expense,
     this._initialCategoryId,
     this._initialMessage,
@@ -79,6 +83,9 @@ class AddTransactionViewModel extends ChangeNotifier {
   final TransactionRepository _transactionRepository;
   final CategoryRepository _categoryRepository;
   final WalletRepository _walletRepository;
+
+  /// For linking a payment to the bill it pays; none without it.
+  final BillRepository? _billRepository;
   final String? _initialCategoryId;
 
   /// The wallet picked first for a new transaction (a preference).
@@ -102,7 +109,64 @@ class AddTransactionViewModel extends ChangeNotifier {
   MessagePrefill? _initialPrefill;
   late DateTime _date;
   List<Transaction> _history = const [];
+  List<Bill> _bills = const [];
+  String _title = '';
+  bool _paysBill = true;
+  String? _paysBillId;
+  Bill? _paidBill;
+
+  /// Whether the user picked the category (by hand, a Recent shortcut or
+  /// the category the form was opened with); a matched bill then leaves
+  /// it alone.
+  bool _categoryChosen = false;
   bool _disposed = false;
+
+  /// The bill this new expense seems to pay (by its title and date), or
+  /// null. Never offered when editing.
+  Bill? get billMatch {
+    if (_editing != null || !isExpense) return null;
+    return BillMatch.find(title: _title, date: _date, bills: _bills);
+  }
+
+  /// Whether saving moves [billMatch] to its next date. On unless the
+  /// user turned it off for this bill.
+  bool get paysBill {
+    final match = billMatch;
+    return match != null && (_paysBillId != match.id || _paysBill);
+  }
+
+  void setPaysBill(bool pays) {
+    final match = billMatch;
+    if (match == null) return;
+    _paysBillId = match.id;
+    _paysBill = pays;
+    _notify();
+  }
+
+  /// The bill the last save marked paid, already moved to its next date.
+  Bill? get paidBill => _paidBill;
+
+  /// Tells the view model what the title field says, so it can spot the
+  /// bill being paid.
+  void titleChanged(String title) {
+    if (title == _title) return;
+    final before = billMatch;
+    _title = title;
+    final match = billMatch;
+    if (match?.id == before?.id) return;
+    if (match != null && !_categoryChosen) {
+      _selectedCategory =
+          _categories
+              .where(
+                (c) =>
+                    c.type == TransactionType.expense &&
+                    c.name == match.categoryName,
+              )
+              .firstOrNull ??
+          _selectedCategory;
+    }
+    _notify();
+  }
 
   /// How far back [quickPicks] look.
   static const int quickPickDays = 90;
@@ -159,6 +223,7 @@ class AddTransactionViewModel extends ChangeNotifier {
   /// user typed stays).
   ({String title, String? amount}) applyQuickPick(QuickPick pick) {
     _selectedCategory = pick.category;
+    _categoryChosen = true;
     if (_wallets.any((w) => w.id == pick.walletId)) {
       _selectedWalletId = pick.walletId;
     }
@@ -295,6 +360,7 @@ class AddTransactionViewModel extends ChangeNotifier {
 
   void selectCategory(TransactionCategory category) {
     _selectedCategory = category;
+    _categoryChosen = true;
     _notify();
   }
 
@@ -329,12 +395,14 @@ class AddTransactionViewModel extends ChangeNotifier {
   /// Loads categories and wallets. Wallets are optional: without them the
   /// transaction goes to the default (cash) wallet.
   Future<Result<void>> _loadCategories() async {
-    final (result, wallets, history) = await (
+    final (result, wallets, history, bills) = await (
       _categoryRepository.getCategories(),
       _walletRepository.getWallets(),
       _transactionRepository.getTransactions(),
+      _billRepository?.getBills() ?? Future.value(const Result.ok(<Bill>[])),
     ).wait;
     if (history case Ok(:final value)) _history = value;
+    if (bills case Ok(:final value)) _bills = value;
     if (wallets case Ok(:final value) when value.isNotEmpty) {
       _wallets = value;
       _selectedWalletId ??=
@@ -351,6 +419,7 @@ class AddTransactionViewModel extends ChangeNotifier {
         } else if (initial.isNotEmpty) {
           _type = initial.first.type;
           _selectedCategory = initial.first;
+          _categoryChosen = true;
         } else {
           _selectedCategory = _firstCategory();
         }
@@ -409,9 +478,28 @@ class AddTransactionViewModel extends ChangeNotifier {
         Error(:final error) => Result.error(error),
       };
     }
+    final bill = paysBill ? billMatch : null;
     final result = await _transactionRepository.addTransaction(draft);
     if (result case Error(:final error)) return Result.error(error);
-    return _saveFee(input.title.trim().isEmpty ? category.name : input.title);
+    final fee = await _saveFee(
+      input.title.trim().isEmpty ? category.name : input.title,
+    );
+    if (fee case Error()) return fee;
+    return _payBill(bill);
+  }
+
+  /// Moves [bill] to its next date, now that it has been paid.
+  Future<Result<void>> _payBill(Bill? bill) async {
+    final repository = _billRepository;
+    if (bill == null || repository == null) return const Result.ok(null);
+    final saved = await repository.saveBill(bill.advanced());
+    switch (saved) {
+      case Ok(:final value):
+        _paidBill = value;
+        return const Result.ok(null);
+      case Error(:final error):
+        return Result.error(error);
+    }
   }
 
   /// Saves the [pendingFee] (if any) as a Fees & charges expense from the

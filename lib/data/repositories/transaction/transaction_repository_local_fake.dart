@@ -189,11 +189,19 @@ List<Transaction> _currentMonth(DateTime now) {
   ];
   final monthStart = DateTime(now.year, now.month);
   final today = DateTime(now.year, now.month, now.day);
+  const day = Duration(days: 1);
+  // "Today" entries stay today, even just after midnight. If any of them
+  // would cross midnight, all of them move to the last few seconds, so
+  // they keep their order whatever the time.
+  final earliestToday = entries
+      .map((e) => e.$5)
+      .where((offset) => offset < day)
+      .reduce((a, b) => a > b ? a : b);
+  final squeezeToday = now.subtract(earliestToday).isBefore(today);
   DateTime when(int i) {
     final offset = entries[i].$5;
     final at = now.subtract(offset);
-    // "Today" entries stay today, even just after midnight.
-    if (offset < const Duration(days: 1) && at.isBefore(today)) {
+    if (offset < day && squeezeToday) {
       return now.subtract(Duration(seconds: i + 1));
     }
     return _clamp(at, monthStart, entries.length - i);

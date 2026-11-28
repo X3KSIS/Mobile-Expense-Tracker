@@ -1,3 +1,5 @@
+import 'package:flutter_expensetracker/data/repositories/bill/bill_repository_local_fake.dart';
+import 'package:flutter_expensetracker/domain/models/bill.dart';
 import 'package:flutter_expensetracker/domain/models/transaction.dart';
 import 'package:flutter_expensetracker/ui/add_transaction/view_models/add_transaction_view_model.dart';
 import 'package:flutter_expensetracker/utils/result.dart';
@@ -23,6 +25,109 @@ void main() {
     addTearDown(viewModel.dispose);
     return viewModel;
   }
+
+  group('paying a bill', () {
+    final dstv = Bill(
+      id: 'dstv',
+      name: 'DStv Compact',
+      amount: 450,
+      categoryName: 'Entertainment',
+      categoryIcon: 'other',
+      categoryColor: 0,
+      walletId: 'w-cash',
+      cadence: BillCadence.monthly,
+      nextDue: DateTime(2026, 11, 28),
+      anchorDay: 28,
+    );
+
+    ({AddTransactionViewModel vm, BillRepositoryLocalFake bills}) withBills({
+      TransactionType type = TransactionType.expense,
+    }) {
+      final bills = BillRepositoryLocalFake(bills: [dstv]);
+      final vm = AddTransactionViewModel(
+        transactionRepository: instantTransactionRepository(now: now),
+        categoryRepository: instantCategoryRepository(),
+        walletRepository: instantWalletRepository(now: now),
+        billRepository: bills,
+        initialType: type,
+        clock: () => now,
+      );
+      addTearDown(vm.dispose);
+      return (vm: vm, bills: bills);
+    }
+
+    Future<Bill> stored(BillRepositoryLocalFake bills) async =>
+        (await bills.getBills() as Ok<List<Bill>>).value.single;
+
+    test('a matching title offers the bill, switched on', () async {
+      final (:vm, bills: _) = withBills();
+      await vm.loadCategories.execute();
+      expect(vm.billMatch, isNull);
+
+      var notified = 0;
+      vm.addListener(() => notified++);
+      vm.titleChanged('DSTV');
+      expect(vm.billMatch, dstv);
+      expect(vm.paysBill, isTrue);
+      expect(notified, 1);
+
+      vm.titleChanged('DSTV renewal');
+      expect(notified, 1, reason: 'same bill, nothing to redraw');
+    });
+
+    test('saving moves the bill to its next date', () async {
+      final (:vm, :bills) = withBills();
+      await vm.loadCategories.execute();
+      vm.titleChanged('DStv');
+
+      await vm.save.execute((amount: '450', title: 'DStv', note: ''));
+
+      expect(vm.save.completed, isTrue);
+      expect((await stored(bills)).nextDue, DateTime(2026, 12, 28));
+      expect(vm.paidBill!.nextDue, DateTime(2026, 12, 28));
+    });
+
+    test('switched off, the bill stays due', () async {
+      final (:vm, :bills) = withBills();
+      await vm.loadCategories.execute();
+      vm.titleChanged('DStv');
+      vm.setPaysBill(false);
+      expect(vm.paysBill, isFalse);
+
+      await vm.save.execute((amount: '450', title: 'DStv', note: ''));
+
+      expect((await stored(bills)).nextDue, dstv.nextDue);
+      expect(vm.paidBill, isNull);
+    });
+
+    test('a matched bill brings its category, unless one was picked', () async {
+      final (:vm, bills: _) = withBills();
+      await vm.loadCategories.execute();
+      final entertainment = vm.categories.firstWhere(
+        (c) => c.name == 'Entertainment',
+      );
+      expect(vm.selectedCategory!.name, 'Groceries');
+
+      vm.titleChanged('DStv');
+      expect(vm.selectedCategory, entertainment);
+
+      final (vm: picked, bills: _) = withBills();
+      await picked.loadCategories.execute();
+      final transport = picked.categories.firstWhere(
+        (c) => c.name == 'Transport',
+      );
+      picked.selectCategory(transport);
+      picked.titleChanged('DStv');
+      expect(picked.selectedCategory, transport);
+    });
+
+    test('income never pays a bill', () async {
+      final (:vm, bills: _) = withBills(type: TransactionType.income);
+      await vm.loadCategories.execute();
+      vm.titleChanged('DStv');
+      expect(vm.billMatch, isNull);
+    });
+  });
 
   group('AddTransactionViewModel', () {
     test('loads categories and preselects the first expense one', () async {
