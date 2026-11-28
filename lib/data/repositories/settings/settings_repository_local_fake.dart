@@ -16,6 +16,7 @@ class SettingsRepositoryLocalFake extends SettingsRepository {
   String? _defaultWalletId;
   bool _showHabitsOnHome = true;
   bool _hideAmountsOnHome = false;
+  bool _showConnectionStatus = true;
   bool _privacyScreen = false;
   bool _appLock = false;
   bool _dailyReminder = false;
@@ -135,6 +136,18 @@ class SettingsRepositoryLocalFake extends SettingsRepository {
   Future<Result<void>> setHideAmountsOnHome(bool hide) async {
     if (hide != _hideAmountsOnHome) {
       _hideAmountsOnHome = hide;
+      notifyListeners();
+    }
+    return const Result.ok(null);
+  }
+
+  @override
+  bool get showConnectionStatus => _showConnectionStatus;
+
+  @override
+  Future<Result<void>> setShowConnectionStatus(bool show) async {
+    if (show != _showConnectionStatus) {
+      _showConnectionStatus = show;
       notifyListeners();
     }
     return const Result.ok(null);

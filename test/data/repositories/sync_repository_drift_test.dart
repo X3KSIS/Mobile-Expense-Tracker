@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
@@ -238,13 +239,50 @@ void main() {
     await phone.transactions.addTransaction(_draft(50, title: 'Bus fare'));
 
     expect(await phone.sync.sync(), isA<Error<void>>());
-    expect(phone.sync.status, SyncStatus.failed);
+    expect(phone.sync.status, SyncStatus.offline);
     expect((await phone.all()).single.title, 'Bus fare');
 
     remote.offline = false;
     expect(await phone.sync.sync(), isA<Ok<void>>());
     await tablet.sync.sync();
     expect((await tablet.all()).single.title, 'Bus fare');
+  });
+
+  test('losing the network shows offline; getting it back syncs', () async {
+    final network = StreamController<bool>();
+    final db = AppDatabase(NativeDatabase.memory());
+    final sync = SyncRepositoryDrift(db, remote, network: network.stream);
+    addTearDown(() async {
+      sync.dispose();
+      await network.close();
+      await db.close();
+    });
+    sync.start();
+    await pumpEventQueue();
+    expect(sync.status, SyncStatus.idle);
+    final pullsBefore = remote.pullCalls;
+
+    network.add(false);
+    await pumpEventQueue();
+    expect(sync.status, SyncStatus.offline);
+
+    network.add(true);
+    await pumpEventQueue();
+    expect(sync.status, SyncStatus.idle);
+    expect(remote.pullCalls, greaterThan(pullsBefore));
+  });
+
+  test('a server that turns changes down is not shown as offline', () async {
+    remote.missingTables.add('bills');
+    await phone.transactions.addTransaction(_draft(50, title: 'Bus fare'));
+
+    expect(await phone.sync.sync(), isA<Error<void>>());
+    expect(phone.sync.status, SyncStatus.failed);
+    expect((await phone.all()).single.title, 'Bus fare');
+
+    remote.missingTables.clear();
+    expect(await phone.sync.sync(), isA<Ok<void>>());
+    expect(phone.sync.status, SyncStatus.idle);
   });
 
   test('budget order and settings follow the account', () async {
@@ -272,6 +310,7 @@ void main() {
     await phone.settings.setDefaultWalletId('w-cash');
     await phone.settings.setShowHabitsOnHome(false);
     await phone.settings.setHideAmountsOnHome(true);
+    await phone.settings.setShowConnectionStatus(false);
     await phone.settings.setPrivacyScreen(true);
     await phone.settings.setAppLock(true);
     await phone.settings.setDailyReminder(true);
@@ -296,6 +335,8 @@ void main() {
     expect(tablet.settings.defaultWalletId, 'w-cash');
     expect(tablet.settings.showHabitsOnHome, isFalse);
     expect(tablet.settings.hideAmountsOnHome, isTrue);
+    expect(remote.profile!['show_connection_status'], isFalse);
+    expect(tablet.settings.showConnectionStatus, isFalse);
     expect(remote.profile!['privacy_screen'], isTrue);
     expect(tablet.settings.privacyScreen, isTrue);
     expect(remote.profile!['app_lock'], isTrue);

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../../utils/result.dart';
 import '../../services/database/app_database.dart';
@@ -15,6 +16,10 @@ import 'sync_repository.dart';
 /// Push: rows marked dirty are sent, then marked clean unless they were
 /// changed again meanwhile. Pull: rows the server stored after the last
 /// pull are applied, except where this device holds a newer unsent edit.
+///
+/// With a [network] stream (true while the phone has a network), losing
+/// the network shows [SyncStatus.offline] at once and getting it back
+/// syncs straight away instead of waiting for the next retry.
 class SyncRepositoryDrift extends SyncRepository {
   SyncRepositoryDrift(
     this._db,
@@ -22,6 +27,7 @@ class SyncRepositoryDrift extends SyncRepository {
     this.debounce = const Duration(seconds: 2),
     this.interval = const Duration(minutes: 5),
     this.retryAfter = const Duration(minutes: 1),
+    this._network,
   }) {
     _tables = [
       _SyncTable<$CategoriesTable, CategoryRow>(
@@ -66,6 +72,7 @@ class SyncRepositoryDrift extends SyncRepository {
 
   final AppDatabase _db;
   final RemoteStore _remote;
+  final Stream<bool>? _network;
 
   /// Wait this long after a local change before syncing, so a burst of
   /// edits goes up together.
@@ -89,6 +96,8 @@ class SyncRepositoryDrift extends SyncRepository {
   bool _disposed = false;
   Future<Result<void>>? _inFlight;
   StreamSubscription<Set<TableUpdate>>? _localChanges;
+  StreamSubscription<bool>? _networkChanges;
+  bool _hasNetwork = true;
   Timer? _debounceTimer;
   Timer? _periodic;
   Timer? _retry;
@@ -112,7 +121,19 @@ class SyncRepositoryDrift extends SyncRepository {
         )
         .listen((_) => _schedule());
     _periodic = Timer.periodic(interval, (_) => sync());
+    _networkChanges = _network?.listen(_onNetwork);
     sync();
+  }
+
+  void _onNetwork(bool hasNetwork) {
+    final regained = hasNetwork && !_hasNetwork;
+    _hasNetwork = hasNetwork;
+    if (!_running || _remote.userId == null) return;
+    if (!hasNetwork) {
+      _setStatus(SyncStatus.offline);
+    } else if (regained) {
+      sync();
+    }
   }
 
   @override
@@ -120,6 +141,8 @@ class SyncRepositoryDrift extends SyncRepository {
     _running = false;
     _localChanges?.cancel();
     _localChanges = null;
+    _networkChanges?.cancel();
+    _networkChanges = null;
     _debounceTimer?.cancel();
     _periodic?.cancel();
     _retry?.cancel();
@@ -170,8 +193,13 @@ class SyncRepositoryDrift extends SyncRepository {
           _again = false;
           _schedule();
         }
-      case Error():
-        _setStatus(SyncStatus.failed);
+      case Error(:final error):
+        debugPrint('Sync failed: $error');
+        _setStatus(
+          error is RemoteRejectedException
+              ? SyncStatus.failed
+              : SyncStatus.offline,
+        );
         if (_running) _retry = Timer(retryAfter, sync);
     }
     return result;
@@ -281,6 +309,7 @@ class SyncRepositoryDrift extends SyncRepository {
       'default_wallet_id': local.defaultWalletId,
       'show_habits': local.showHabits,
       'hide_amounts': local.hideAmounts,
+      'show_connection_status': local.showConnectionStatus,
       'avatar_path': local.avatarPath,
       'privacy_screen': local.privacyScreen,
       'app_lock': local.appLock,
@@ -319,6 +348,7 @@ class SyncRepositoryDrift extends SyncRepository {
     final wallet = remote['default_wallet_id'] as String?;
     final showHabits = remote['show_habits'] as bool? ?? true;
     final hideAmounts = remote['hide_amounts'] as bool? ?? false;
+    final showConnection = remote['show_connection_status'] as bool? ?? true;
     final avatarPath = remote['avatar_path'] as String?;
     final privacyScreen = remote['privacy_screen'] as bool? ?? false;
     final appLock = remote['app_lock'] as bool? ?? false;
@@ -350,6 +380,7 @@ class SyncRepositoryDrift extends SyncRepository {
         local.defaultWalletId == wallet &&
         local.showHabits == showHabits &&
         local.hideAmounts == hideAmounts &&
+        local.showConnectionStatus == showConnection &&
         !photoChanged &&
         local.privacyScreen == privacyScreen &&
         local.appLock == appLock &&
@@ -376,6 +407,7 @@ class SyncRepositoryDrift extends SyncRepository {
         defaultWalletId: Value(wallet),
         showHabits: Value(showHabits),
         hideAmounts: Value(hideAmounts),
+        showConnectionStatus: Value(showConnection),
         privacyScreen: Value(privacyScreen),
         appLock: Value(appLock),
         billReminderMinutes: Value(billMinutes),

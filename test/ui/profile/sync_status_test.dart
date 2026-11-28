@@ -63,9 +63,13 @@ void main() {
     expect(find.text('Saved online'), findsOneWidget);
     expect(find.text('Last synced 2 min ago'), findsOneWidget);
 
-    await pumpCard(tester, SyncStatus.failed);
+    await pumpCard(tester, SyncStatus.offline);
     await tester.pumpAndSettle();
     expect(find.text('Waiting for connection'), findsOneWidget);
+
+    await pumpCard(tester, SyncStatus.failed);
+    await tester.pumpAndSettle();
+    expect(find.text("Couldn't sync"), findsOneWidget);
 
     await pumpCard(tester, SyncStatus.syncing);
     await tester.pumpAndSettle();

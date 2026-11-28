@@ -18,7 +18,13 @@ class FakeRemoteStore implements RemoteStore {
   /// Set to make every call fail, like a lost connection.
   bool offline = false;
 
+  /// Tables the server doesn't have, like a migration not yet run.
+  final Set<String> missingTables = {};
+
   int pushes = 0;
+
+  /// How many times any table was pulled.
+  int pullCalls = 0;
 
   /// Stored photos by path.
   final Map<String, Uint8List> photos = {};
@@ -69,13 +75,21 @@ class FakeRemoteStore implements RemoteStore {
     rows[row['id'] as String] = {...row, 'updated_at': _stamp()};
   }
 
+  void _checkTable(String table) {
+    _check();
+    if (missingTables.contains(table)) {
+      throw RemoteRejectedException("Could not find the table 'public.$table'");
+    }
+  }
+
   @override
   Future<List<Map<String, dynamic>>> pull(
     String table, {
     required DateTime since,
     int limit = 500,
   }) async {
-    _check();
+    _checkTable(table);
+    pullCalls++;
     final rows =
         (tables[table]?.values ?? const <Map<String, dynamic>>[])
             .where(
@@ -92,7 +106,7 @@ class FakeRemoteStore implements RemoteStore {
 
   @override
   Future<void> push(String table, List<Map<String, dynamic>> rows) async {
-    _check();
+    _checkTable(table);
     pushes++;
     for (final row in rows) {
       _store(table, row);

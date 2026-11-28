@@ -39,6 +39,11 @@ abstract class SettingsRepository extends ChangeNotifier {
 
   Future<Result<void>> setHideAmountsOnHome(bool hide);
 
+  /// Whether Home shows if the app is online (can reach the account).
+  bool get showConnectionStatus;
+
+  Future<Result<void>> setShowConnectionStatus(bool show);
+
   /// Whether the app hides its content in recent apps and blocks
   /// screenshots (Android).
   bool get privacyScreen;

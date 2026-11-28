@@ -53,7 +53,8 @@ The 28 to 29 Nov sessions redesigned every main screen and added several feature
   6. `20261129000000_notifications.sql`. Applied.
   7. `20261129010000_preferred_name.sql`. Applied (greeting confirmed working).
   8. `20261129020000_usernames.sql`. Applied (usernames confirmed working).
-  9. `20261129030000_bills.sql`: the `bills` table and `bill_reminder_minutes`. **NOT applied yet.**
+  9. `20261129030000_bills.sql`: the `bills` table and `bill_reminder_minutes`. Applied 28 Nov (sync had been failing without it).
+  10. `20261129040000_connection_status.sql`: `show_connection_status` on profiles. Applied 29 Nov (sync confirmed working).
 - **Edge Function** `sign-in-with-username` (`supabase/functions/`), deployed with Verify JWT off. Confirmed working.
 - **New tables need explicit grants** (`grant select, insert, update ... to authenticated`): this project grants nothing by default.
 - **Config:** URL and publishable key are built into `SupabaseConfig`. Never put the secret or service_role key in the app.

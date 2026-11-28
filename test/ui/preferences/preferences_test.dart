@@ -43,6 +43,7 @@ void main() {
       vm.setDefaultWallet(vm.wallets.last);
       vm.setShowHabitsOnHome(false);
       vm.setHideAmountsOnHome(true);
+      vm.setShowConnectionStatus(false);
       await pumpEventQueue();
 
       expect(settings.themePreference, ThemePreference.dark);
@@ -52,6 +53,7 @@ void main() {
       expect(settings.defaultWalletId, vm.wallets.last.id);
       expect(settings.showHabitsOnHome, isFalse);
       expect(settings.hideAmountsOnHome, isTrue);
+      expect(settings.showConnectionStatus, isFalse);
     });
 
     test('the default wallet falls back to the first one', () async {
@@ -163,6 +165,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(settings.hideAmountsOnHome, isTrue);
 
+    final connectionSwitch = find.descendant(
+      of: find.widgetWithText(PreferenceRow, 'Show connection status'),
+      matching: find.byType(Switch),
+    );
+    await tester.ensureVisible(connectionSwitch);
+    await tester.pumpAndSettle();
+    await tester.tap(connectionSwitch);
+    await tester.pumpAndSettle();
+    expect(settings.showConnectionStatus, isFalse);
+
+    await tester.scrollUntilVisible(
+      find.text('Hide in recent apps'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     final privacySwitch = find.descendant(
       of: find.widgetWithText(PreferenceRow, 'Hide in recent apps'),
       matching: find.byType(Switch),

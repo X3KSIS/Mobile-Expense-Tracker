@@ -165,6 +165,14 @@ class PreferencesScreen extends StatelessWidget {
           onChanged: viewModel.setHideAmountsOnHome,
         ),
       ),
+      PreferenceRow(
+        title: 'Show connection status',
+        subtitle: 'A green mark by your name when online, red when offline',
+        trailing: Switch(
+          value: viewModel.showConnectionStatus,
+          onChanged: viewModel.setShowConnectionStatus,
+        ),
+      ),
     ],
   );
 }

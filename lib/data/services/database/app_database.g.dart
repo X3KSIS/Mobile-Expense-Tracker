@@ -5063,6 +5063,20 @@ class $ProfilesTable extends Profiles
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _showConnectionStatusMeta =
+      const VerificationMeta('showConnectionStatus');
+  @override
+  late final GeneratedColumn<bool> showConnectionStatus = GeneratedColumn<bool>(
+    'show_connection_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("show_connection_status" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -5123,6 +5137,7 @@ class $ProfilesTable extends Profiles
     username,
     billReminderMinutes,
     hideAmounts,
+    showConnectionStatus,
     createdAt,
     modifiedAt,
     dirty,
@@ -5318,6 +5333,15 @@ class $ProfilesTable extends Profiles
         ),
       );
     }
+    if (data.containsKey('show_connection_status')) {
+      context.handle(
+        _showConnectionStatusMeta,
+        showConnectionStatus.isAcceptableOrUnknown(
+          data['show_connection_status']!,
+          _showConnectionStatusMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -5441,6 +5465,10 @@ class $ProfilesTable extends Profiles
         DriftSqlType.bool,
         data['${effectivePrefix}hide_amounts'],
       )!,
+      showConnectionStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}show_connection_status'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -5525,6 +5553,9 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
 
   /// Whether Home hides money amounts until shown.
   final bool hideAmounts;
+
+  /// Whether Home shows if the app can reach the account (online/offline).
+  final bool showConnectionStatus;
   final DateTime createdAt;
   final DateTime modifiedAt;
   final bool dirty;
@@ -5552,6 +5583,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
     this.username,
     required this.billReminderMinutes,
     required this.hideAmounts,
+    required this.showConnectionStatus,
     required this.createdAt,
     required this.modifiedAt,
     required this.dirty,
@@ -5596,6 +5628,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
     }
     map['bill_reminder_minutes'] = Variable<int>(billReminderMinutes);
     map['hide_amounts'] = Variable<bool>(hideAmounts);
+    map['show_connection_status'] = Variable<bool>(showConnectionStatus);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['modified_at'] = Variable<DateTime>(modifiedAt);
     map['dirty'] = Variable<bool>(dirty);
@@ -5641,6 +5674,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
           : Value(username),
       billReminderMinutes: Value(billReminderMinutes),
       hideAmounts: Value(hideAmounts),
+      showConnectionStatus: Value(showConnectionStatus),
       createdAt: Value(createdAt),
       modifiedAt: Value(modifiedAt),
       dirty: Value(dirty),
@@ -5680,6 +5714,9 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
         json['billReminderMinutes'],
       ),
       hideAmounts: serializer.fromJson<bool>(json['hideAmounts']),
+      showConnectionStatus: serializer.fromJson<bool>(
+        json['showConnectionStatus'],
+      ),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       modifiedAt: serializer.fromJson<DateTime>(json['modifiedAt']),
       dirty: serializer.fromJson<bool>(json['dirty']),
@@ -5712,6 +5749,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
       'username': serializer.toJson<String?>(username),
       'billReminderMinutes': serializer.toJson<int>(billReminderMinutes),
       'hideAmounts': serializer.toJson<bool>(hideAmounts),
+      'showConnectionStatus': serializer.toJson<bool>(showConnectionStatus),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'modifiedAt': serializer.toJson<DateTime>(modifiedAt),
       'dirty': serializer.toJson<bool>(dirty),
@@ -5742,6 +5780,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
     Value<String?> username = const Value.absent(),
     int? billReminderMinutes,
     bool? hideAmounts,
+    bool? showConnectionStatus,
     DateTime? createdAt,
     DateTime? modifiedAt,
     bool? dirty,
@@ -5775,6 +5814,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
     username: username.present ? username.value : this.username,
     billReminderMinutes: billReminderMinutes ?? this.billReminderMinutes,
     hideAmounts: hideAmounts ?? this.hideAmounts,
+    showConnectionStatus: showConnectionStatus ?? this.showConnectionStatus,
     createdAt: createdAt ?? this.createdAt,
     modifiedAt: modifiedAt ?? this.modifiedAt,
     dirty: dirty ?? this.dirty,
@@ -5834,6 +5874,9 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
       hideAmounts: data.hideAmounts.present
           ? data.hideAmounts.value
           : this.hideAmounts,
+      showConnectionStatus: data.showConnectionStatus.present
+          ? data.showConnectionStatus.value
+          : this.showConnectionStatus,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       modifiedAt: data.modifiedAt.present
           ? data.modifiedAt.value
@@ -5868,6 +5911,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
           ..write('username: $username, ')
           ..write('billReminderMinutes: $billReminderMinutes, ')
           ..write('hideAmounts: $hideAmounts, ')
+          ..write('showConnectionStatus: $showConnectionStatus, ')
           ..write('createdAt: $createdAt, ')
           ..write('modifiedAt: $modifiedAt, ')
           ..write('dirty: $dirty')
@@ -5900,6 +5944,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
     username,
     billReminderMinutes,
     hideAmounts,
+    showConnectionStatus,
     createdAt,
     modifiedAt,
     dirty,
@@ -5931,6 +5976,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
           other.username == this.username &&
           other.billReminderMinutes == this.billReminderMinutes &&
           other.hideAmounts == this.hideAmounts &&
+          other.showConnectionStatus == this.showConnectionStatus &&
           other.createdAt == this.createdAt &&
           other.modifiedAt == this.modifiedAt &&
           other.dirty == this.dirty);
@@ -5960,6 +6006,7 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
   final Value<String?> username;
   final Value<int> billReminderMinutes;
   final Value<bool> hideAmounts;
+  final Value<bool> showConnectionStatus;
   final Value<DateTime> createdAt;
   final Value<DateTime> modifiedAt;
   final Value<bool> dirty;
@@ -5988,6 +6035,7 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     this.username = const Value.absent(),
     this.billReminderMinutes = const Value.absent(),
     this.hideAmounts = const Value.absent(),
+    this.showConnectionStatus = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.modifiedAt = const Value.absent(),
     this.dirty = const Value.absent(),
@@ -6017,6 +6065,7 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     this.username = const Value.absent(),
     this.billReminderMinutes = const Value.absent(),
     this.hideAmounts = const Value.absent(),
+    this.showConnectionStatus = const Value.absent(),
     required DateTime createdAt,
     required DateTime modifiedAt,
     this.dirty = const Value.absent(),
@@ -6048,6 +6097,7 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     Expression<String>? username,
     Expression<int>? billReminderMinutes,
     Expression<bool>? hideAmounts,
+    Expression<bool>? showConnectionStatus,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? modifiedAt,
     Expression<bool>? dirty,
@@ -6080,6 +6130,8 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
       if (billReminderMinutes != null)
         'bill_reminder_minutes': billReminderMinutes,
       if (hideAmounts != null) 'hide_amounts': hideAmounts,
+      if (showConnectionStatus != null)
+        'show_connection_status': showConnectionStatus,
       if (createdAt != null) 'created_at': createdAt,
       if (modifiedAt != null) 'modified_at': modifiedAt,
       if (dirty != null) 'dirty': dirty,
@@ -6111,6 +6163,7 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     Value<String?>? username,
     Value<int>? billReminderMinutes,
     Value<bool>? hideAmounts,
+    Value<bool>? showConnectionStatus,
     Value<DateTime>? createdAt,
     Value<DateTime>? modifiedAt,
     Value<bool>? dirty,
@@ -6140,6 +6193,7 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
       username: username ?? this.username,
       billReminderMinutes: billReminderMinutes ?? this.billReminderMinutes,
       hideAmounts: hideAmounts ?? this.hideAmounts,
+      showConnectionStatus: showConnectionStatus ?? this.showConnectionStatus,
       createdAt: createdAt ?? this.createdAt,
       modifiedAt: modifiedAt ?? this.modifiedAt,
       dirty: dirty ?? this.dirty,
@@ -6221,6 +6275,11 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     if (hideAmounts.present) {
       map['hide_amounts'] = Variable<bool>(hideAmounts.value);
     }
+    if (showConnectionStatus.present) {
+      map['show_connection_status'] = Variable<bool>(
+        showConnectionStatus.value,
+      );
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -6262,6 +6321,7 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
           ..write('username: $username, ')
           ..write('billReminderMinutes: $billReminderMinutes, ')
           ..write('hideAmounts: $hideAmounts, ')
+          ..write('showConnectionStatus: $showConnectionStatus, ')
           ..write('createdAt: $createdAt, ')
           ..write('modifiedAt: $modifiedAt, ')
           ..write('dirty: $dirty, ')
@@ -8945,6 +9005,7 @@ typedef $$ProfilesTableCreateCompanionBuilder = ProfilesCompanion Function({
   Value<String?> username,
   Value<int> billReminderMinutes,
   Value<bool> hideAmounts,
+  Value<bool> showConnectionStatus,
   required DateTime createdAt,
   required DateTime modifiedAt,
   Value<bool> dirty,
@@ -8974,6 +9035,7 @@ typedef $$ProfilesTableUpdateCompanionBuilder = ProfilesCompanion Function({
   Value<String?> username,
   Value<int> billReminderMinutes,
   Value<bool> hideAmounts,
+  Value<bool> showConnectionStatus,
   Value<DateTime> createdAt,
   Value<DateTime> modifiedAt,
   Value<bool> dirty,
@@ -9101,6 +9163,11 @@ class $$ProfilesTableFilterComposer
 
   ColumnFilters<bool> get hideAmounts => $composableBuilder(
     column: $table.hideAmounts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get showConnectionStatus => $composableBuilder(
+    column: $table.showConnectionStatus,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9244,6 +9311,11 @@ class $$ProfilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get showConnectionStatus => $composableBuilder(
+    column: $table.showConnectionStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -9368,6 +9440,11 @@ class $$ProfilesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get showConnectionStatus => $composableBuilder(
+    column: $table.showConnectionStatus,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -9434,6 +9511,7 @@ class $$ProfilesTableTableManager
                 Value<String?> username = const Value.absent(),
                 Value<int> billReminderMinutes = const Value.absent(),
                 Value<bool> hideAmounts = const Value.absent(),
+                Value<bool> showConnectionStatus = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> modifiedAt = const Value.absent(),
                 Value<bool> dirty = const Value.absent(),
@@ -9462,6 +9540,7 @@ class $$ProfilesTableTableManager
                 username: username,
                 billReminderMinutes: billReminderMinutes,
                 hideAmounts: hideAmounts,
+                showConnectionStatus: showConnectionStatus,
                 createdAt: createdAt,
                 modifiedAt: modifiedAt,
                 dirty: dirty,
@@ -9492,6 +9571,7 @@ class $$ProfilesTableTableManager
                 Value<String?> username = const Value.absent(),
                 Value<int> billReminderMinutes = const Value.absent(),
                 Value<bool> hideAmounts = const Value.absent(),
+                Value<bool> showConnectionStatus = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime modifiedAt,
                 Value<bool> dirty = const Value.absent(),
@@ -9520,6 +9600,7 @@ class $$ProfilesTableTableManager
                 username: username,
                 billReminderMinutes: billReminderMinutes,
                 hideAmounts: hideAmounts,
+                showConnectionStatus: showConnectionStatus,
                 createdAt: createdAt,
                 modifiedAt: modifiedAt,
                 dirty: dirty,

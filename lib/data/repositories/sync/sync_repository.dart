@@ -10,7 +10,12 @@ enum SyncStatus {
   /// Sending and fetching changes.
   syncing,
 
-  /// The last attempt failed (usually no connection); it will retry.
+  /// The server couldn't be reached; it will retry.
+  offline,
+
+  /// The server was reached but turned the changes down (for example a
+  /// missing table); it will retry, but it needs a fix on the server or
+  /// in the app.
   failed,
 
   /// Nobody is signed in, or there is no server, so nothing syncs.

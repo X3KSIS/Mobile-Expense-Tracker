@@ -1,5 +1,18 @@
 import 'dart:typed_data';
 
+/// The server was reached but turned the request down, for example
+/// because a table or column it needs doesn't exist yet. Retrying
+/// won't help until the server or the app changes; a lost connection
+/// throws something else.
+class RemoteRejectedException implements Exception {
+  const RemoteRejectedException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => 'RemoteRejectedException: $message';
+}
+
 /// The server side of sync: one user's rows in the backend's tables.
 ///
 /// Rows are JSON maps with the server's snake_case column names. Dates

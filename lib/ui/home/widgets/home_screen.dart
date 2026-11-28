@@ -194,6 +194,7 @@ class _HomeContent extends StatelessWidget {
     displayName: viewModel.displayName,
     initials: viewModel.userInitials,
     photo: viewModel.userPhoto,
+    connection: viewModel.connection,
     onProfilePressed: () => context.push(Routes.profile),
     onNotificationsPressed: () => context.push(Routes.notifications),
     hasUnreadNotifications: viewModel.hasUnreadNotifications,

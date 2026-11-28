@@ -36,6 +36,7 @@ class SettingsRepositoryDrift extends SettingsRepository {
   String? _defaultWalletId;
   bool _showHabitsOnHome = true;
   bool _hideAmountsOnHome = false;
+  bool _showConnectionStatus = true;
   bool _privacyScreen = false;
   bool _appLock = false;
   bool _dailyReminder = false;
@@ -58,6 +59,7 @@ class SettingsRepositoryDrift extends SettingsRepository {
         row.defaultWalletId != _defaultWalletId ||
         row.showHabits != _showHabitsOnHome ||
         row.hideAmounts != _hideAmountsOnHome ||
+        row.showConnectionStatus != _showConnectionStatus ||
         row.privacyScreen != _privacyScreen ||
         row.appLock != _appLock ||
         row.dailyReminder != _dailyReminder ||
@@ -73,6 +75,7 @@ class SettingsRepositoryDrift extends SettingsRepository {
     _defaultWalletId = row.defaultWalletId;
     _showHabitsOnHome = row.showHabits;
     _hideAmountsOnHome = row.hideAmounts;
+    _showConnectionStatus = row.showConnectionStatus;
     _privacyScreen = row.privacyScreen;
     _appLock = row.appLock;
     _dailyReminder = row.dailyReminder;
@@ -156,6 +159,17 @@ class SettingsRepositoryDrift extends SettingsRepository {
     _hideAmountsOnHome = hide;
     notifyListeners();
     await _write(ProfilesCompanion(hideAmounts: Value(hide)));
+  });
+
+  @override
+  bool get showConnectionStatus => _showConnectionStatus;
+
+  @override
+  Future<Result<void>> setShowConnectionStatus(bool show) => guard(() async {
+    if (show == _showConnectionStatus) return;
+    _showConnectionStatus = show;
+    notifyListeners();
+    await _write(ProfilesCompanion(showConnectionStatus: Value(show)));
   });
 
   @override
@@ -278,6 +292,7 @@ class SettingsRepositoryDrift extends SettingsRepository {
             defaultWalletId: Value(_defaultWalletId),
             showHabits: Value(_showHabitsOnHome),
             hideAmounts: Value(_hideAmountsOnHome),
+            showConnectionStatus: Value(_showConnectionStatus),
             privacyScreen: Value(_privacyScreen),
             appLock: Value(_appLock),
             dailyReminder: Value(_dailyReminder),

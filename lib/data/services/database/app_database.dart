@@ -210,6 +210,10 @@ class Profiles extends Table {
 
   /// Whether Home hides money amounts until shown.
   BoolColumn get hideAmounts => boolean().withDefault(const Constant(false))();
+
+  /// Whether Home shows if the app can reach the account (online/offline).
+  BoolColumn get showConnectionStatus =>
+      boolean().withDefault(const Constant(true))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get modifiedAt => dateTime()();
   BoolColumn get dirty => boolean().withDefault(const Constant(false))();
@@ -250,7 +254,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'expense_tracker'));
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -288,6 +292,9 @@ class AppDatabase extends _$AppDatabase {
       if (from < 9) {
         await m.createTable(bills);
         await m.addColumn(profiles, profiles.billReminderMinutes);
+      }
+      if (from < 10) {
+        await m.addColumn(profiles, profiles.showConnectionStatus);
       }
     },
   );

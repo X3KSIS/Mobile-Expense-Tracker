@@ -90,6 +90,11 @@ class PreferencesViewModel extends ChangeNotifier {
   void setHideAmountsOnHome(bool hide) =>
       _settingsRepository.setHideAmountsOnHome(hide);
 
+  bool get showConnectionStatus => _settingsRepository.showConnectionStatus;
+
+  void setShowConnectionStatus(bool show) =>
+      _settingsRepository.setShowConnectionStatus(show);
+
   // Privacy -------------------------------------------------------------------
 
   bool get privacyScreen => _settingsRepository.privacyScreen;

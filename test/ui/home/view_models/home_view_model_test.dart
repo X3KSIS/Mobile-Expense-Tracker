@@ -1,5 +1,6 @@
 import 'package:flutter_expensetracker/data/repositories/detected_payment/detected_payment_repository_local_fake.dart';
 import 'package:flutter_expensetracker/data/repositories/settings/settings_repository_local_fake.dart';
+import 'package:flutter_expensetracker/data/repositories/sync/sync_repository.dart';
 import 'package:flutter_expensetracker/data/repositories/transaction/transaction_repository.dart';
 import 'package:flutter_expensetracker/ui/home/view_models/home_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,6 +23,35 @@ void main() {
   }
 
   group('HomeViewModel', () {
+    test('shows the connection mark from sync, unless turned off', () {
+      final sync = FakeSyncRepository();
+      final settings = SettingsRepositoryLocalFake();
+      final viewModel = HomeViewModel(
+        transactionRepository: instantTransactionRepository(),
+        budgetRepository: instantBudgetRepository(),
+        authRepository: instantAuthRepository(signedIn: true),
+        settingsRepository: settings,
+        walletRepository: instantWalletRepository(),
+        detectedPaymentRepository: DetectedPaymentRepositoryLocalFake(),
+        syncRepository: sync,
+      );
+      addTearDown(viewModel.dispose);
+      var notified = 0;
+      viewModel.addListener(() => notified++);
+
+      expect(viewModel.connection, isNull, reason: 'signed out');
+      sync.status = SyncStatus.idle;
+      expect(viewModel.connection, ConnectionMark.online);
+      sync.status = SyncStatus.offline;
+      expect(viewModel.connection, ConnectionMark.offline);
+      sync.status = SyncStatus.failed;
+      expect(viewModel.connection, ConnectionMark.notSyncing);
+      expect(notified, 3);
+
+      settings.setShowConnectionStatus(false);
+      expect(viewModel.connection, isNull);
+    });
+
     test('starts loading as soon as it is created', () {
       final viewModel = buildViewModel();
 

@@ -38,10 +38,15 @@ class SyncStatusCard extends StatelessWidget {
         'Syncing…',
         'Sending and fetching changes',
       ),
-      SyncStatus.failed => (
+      SyncStatus.offline => (
         StatusTone.warning,
         'Waiting for connection',
         'Changes are safe on this phone and go up once you are online',
+      ),
+      SyncStatus.failed => (
+        StatusTone.danger,
+        "Couldn't sync",
+        'The server turned the changes down. They are safe on this phone',
       ),
       SyncStatus.off => (
         StatusTone.neutral,

@@ -475,6 +475,7 @@ StatefulShellRoute _shell() => StatefulShellRoute(
               walletRepository: context.read(),
               detectedPaymentRepository: context.read(),
               billRepository: context.read(),
+              syncRepository: context.read(),
             ),
             child: Builder(
               builder: (context) =>

@@ -9,6 +9,7 @@ import '../../../data/repositories/auth/auth_repository.dart';
 import '../../../data/repositories/budget/budget_repository.dart';
 import '../../../data/repositories/detected_payment/detected_payment_repository.dart';
 import '../../../data/repositories/settings/settings_repository.dart';
+import '../../../data/repositories/sync/sync_repository.dart';
 import '../../../data/repositories/transaction/transaction_repository.dart';
 import '../../../data/repositories/wallet/wallet_repository.dart';
 import '../../../domain/models/budget.dart';
@@ -24,6 +25,18 @@ import '../../../domain/models/wallet_balances.dart';
 import '../../../utils/command.dart';
 import '../../../utils/result.dart';
 
+/// Whether the app can reach the account, shown next to the name on Home.
+enum ConnectionMark {
+  /// Online and syncing.
+  online,
+
+  /// Online, but the server turns the changes down.
+  notSyncing,
+
+  /// No connection.
+  offline,
+}
+
 /// State for the Home dashboard: monthly summary, top budget alert and the
 /// most recent transactions. Reloads when transactions or budgets change.
 class HomeViewModel extends ChangeNotifier {
@@ -35,12 +48,14 @@ class HomeViewModel extends ChangeNotifier {
     required this._walletRepository,
     required this._detectedPaymentRepository,
     this._billRepository,
+    this._syncRepository,
     this.recentLimit = 5,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now {
     _authRepository.addListener(_onHeaderChanged);
     _settingsRepository.addListener(_onHeaderChanged);
     _detectedPaymentRepository.addListener(_onHeaderChanged);
+    _syncRepository?.addListener(_onHeaderChanged);
     _transactionRepository.addListener(_onDataChanged);
     _budgetRepository.addListener(_onDataChanged);
     _walletRepository.addListener(_onDataChanged);
@@ -61,6 +76,22 @@ class HomeViewModel extends ChangeNotifier {
 
   /// For the overdue bills banner; none without it.
   final BillRepository? _billRepository;
+
+  /// For the connection mark; none without it.
+  final SyncRepository? _syncRepository;
+
+  /// The connection mark next to the name, or null when it is turned off
+  /// in Preferences or nothing syncs (signed out).
+  ConnectionMark? get connection {
+    final sync = _syncRepository;
+    if (sync == null || !_settingsRepository.showConnectionStatus) return null;
+    return switch (sync.status) {
+      SyncStatus.idle || SyncStatus.syncing => ConnectionMark.online,
+      SyncStatus.failed => ConnectionMark.notSyncing,
+      SyncStatus.offline => ConnectionMark.offline,
+      SyncStatus.off => null,
+    };
+  }
 
   List<Bill> _bills = const [];
 
@@ -320,6 +351,7 @@ class HomeViewModel extends ChangeNotifier {
     _authRepository.removeListener(_onHeaderChanged);
     _settingsRepository.removeListener(_onHeaderChanged);
     _detectedPaymentRepository.removeListener(_onHeaderChanged);
+    _syncRepository?.removeListener(_onHeaderChanged);
     _transactionRepository.removeListener(_onDataChanged);
     _budgetRepository.removeListener(_onDataChanged);
     _walletRepository.removeListener(_onDataChanged);
