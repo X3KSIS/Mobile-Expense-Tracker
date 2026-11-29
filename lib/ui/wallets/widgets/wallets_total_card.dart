@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 
+import '../../../domain/models/carry_over.dart';
 import '../../../utils/currency.dart';
 import '../../core/themes/colors.dart';
 import '../../core/themes/dimens.dart';
 import '../../core/themes/gradients.dart';
 import '../../core/themes/theme.dart';
 import '../../core/ui/animated_number.dart';
+import '../../core/ui/fade_switcher.dart';
 import '../../core/ui/mesh_gradient_box.dart';
 
-/// Navy card with the money held across all wallets, and below it what
-/// went out of them this pay cycle and how much of that was charges.
+/// Navy card with the money held across all wallets, what went out of
+/// them this pay cycle and how much of that was charges, and what the
+/// last cycle carried over into this one.
 class WalletsTotalCard extends StatelessWidget {
   const WalletsTotalCard({
     super.key,
@@ -18,6 +21,7 @@ class WalletsTotalCard extends StatelessWidget {
     required this.spent,
     required this.fees,
     required this.calendarMonth,
+    this.carryOver,
   });
 
   final double total;
@@ -30,6 +34,9 @@ class WalletsTotalCard extends StatelessWidget {
   /// Whether the cycle is a calendar month ("this month") or runs from
   /// payday ("since payday").
   final bool calendarMonth;
+
+  /// Held when this cycle started; null hides the line.
+  final CarryOver? carryOver;
 
   @override
   Widget build(BuildContext context) {
@@ -79,6 +86,15 @@ class WalletsTotalCard extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+          FadeSwitcher(
+            child: carryOver == null
+                ? const SizedBox(width: double.infinity)
+                : _CarryOverLine(
+                    key: ValueKey(carryOver),
+                    carryOver: carryOver!,
+                    calendarMonth: calendarMonth,
+                  ),
           ),
         ],
       ),
@@ -132,6 +148,58 @@ class _Total extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// "ZMW 1,300.00 carried over from last month", then how that compares
+/// with the carry-over into last month.
+class _CarryOverLine extends StatelessWidget {
+  const _CarryOverLine({
+    super.key,
+    required this.carryOver,
+    required this.calendarMonth,
+  });
+
+  final CarryOver carryOver;
+  final bool calendarMonth;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final period = calendarMonth ? 'month' : 'pay cycle';
+    final change = carryOver.change;
+    final String? compared;
+    if (change == null) {
+      compared = null;
+    } else if (change.abs() < 0.005) {
+      compared = 'The same as the $period before.';
+    } else {
+      compared =
+          '${formatZmw(change.abs())} ${change > 0 ? 'more' : 'less'} '
+          'than the $period before.';
+    }
+    final held = carryOver.amount;
+    final lead = held < 0
+        ? '${formatZmw(-held)} short at the start of this $period'
+        : '${formatZmw(held)} carried over from last $period';
+    return Padding(
+      padding: const EdgeInsets.only(top: Dimens.gapL),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: lead,
+              style: context.text.caption.copyWith(
+                color: colors.textOnNavy,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            if (compared != null) TextSpan(text: '. $compared'),
+          ],
+        ),
+        style: context.text.caption.copyWith(color: colors.textOnNavyMuted),
+      ),
     );
   }
 }

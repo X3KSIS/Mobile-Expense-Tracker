@@ -4,6 +4,7 @@ import '../../../data/repositories/category/category_repository.dart';
 import '../../../data/repositories/settings/settings_repository.dart';
 import '../../../data/repositories/transaction/transaction_repository.dart';
 import '../../../data/repositories/wallet/wallet_repository.dart';
+import '../../../domain/models/carry_over.dart';
 import '../../../domain/models/pay_cycle.dart';
 import '../../../domain/models/transaction.dart';
 import '../../../domain/models/transaction_category.dart';
@@ -37,7 +38,8 @@ typedef TransferInput = ({
 typedef TransferEntry = ({Transfer transfer, String from, String to});
 
 /// State for the Wallets page: each wallet's balance and what was spent
-/// from it this pay cycle (charges too), the total, recent transfers, and
+/// from it this pay cycle (charges too), the total, what the last cycle
+/// carried over, recent transfers, and
 /// adding wallets and moving money between them. Reloads when wallets,
 /// transactions or the payday change.
 class WalletsViewModel extends ChangeNotifier {
@@ -78,6 +80,7 @@ class WalletsViewModel extends ChangeNotifier {
   List<WalletBalance> _balances = const [];
   List<TransferEntry> _transfers = const [];
   Map<String, WalletSpending> _spending = const {};
+  CarryOver? _carryOver;
   TransactionCategory? _feesCategory;
   bool _loaded = false;
   bool _disposed = false;
@@ -107,6 +110,10 @@ class WalletsViewModel extends ChangeNotifier {
     final total = cycleSpent;
     return total <= 0 ? 0 : spendingOf(walletId).spent / total;
   }
+
+  /// What was still held when this cycle started, or null when nothing
+  /// was recorded before it.
+  CarryOver? get carryOver => _carryOver;
 
   /// The most recent transfers, newest first.
   List<TransferEntry> get recentTransfers => _transfers;
@@ -177,6 +184,12 @@ class WalletsViewModel extends ChangeNotifier {
           start: cycle.start,
           end: cycle.end,
           feesCategoryName: _feesCategory?.name,
+        );
+        _carryOver = CarryOver.compute(
+          cycle: cycle,
+          wallets: wallets,
+          transactions: transactions,
+          transfers: transfers,
         );
         _loaded = true;
         _notify();

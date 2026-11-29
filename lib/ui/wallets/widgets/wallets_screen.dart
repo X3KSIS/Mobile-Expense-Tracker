@@ -89,6 +89,7 @@ class WalletsScreen extends StatelessWidget {
           count: viewModel.balances.length,
           spent: viewModel.cycleSpent,
           fees: viewModel.cycleFees,
+          carryOver: viewModel.carryOver,
           calendarMonth: calendarMonth,
         ),
         const SizedBox(height: Dimens.gapL),

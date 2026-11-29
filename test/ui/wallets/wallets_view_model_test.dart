@@ -1,4 +1,6 @@
+import 'package:flutter_expensetracker/data/repositories/category/default_categories.dart';
 import 'package:flutter_expensetracker/data/repositories/settings/settings_repository_local_fake.dart';
+import 'package:flutter_expensetracker/domain/models/transaction_draft.dart';
 import 'package:flutter_expensetracker/domain/models/wallet.dart';
 import 'package:flutter_expensetracker/ui/wallets/view_models/wallets_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -151,6 +153,32 @@ void main() {
       expect(vm.validateTransferAmount('0'), isNotNull);
       expect(vm.validateFee(''), isNull);
       expect(vm.validateFee('5'), isNull);
+    });
+    test('carries over what was held at the start of the cycle', () async {
+      final transactions = instantTransactionRepository(now: now);
+      final vm = WalletsViewModel(
+        walletRepository: instantWalletRepository(now: now),
+        transactionRepository: transactions,
+        categoryRepository: instantCategoryRepository(),
+        clock: () => now,
+      );
+      addTearDown(vm.dispose);
+      await vm.load.execute();
+      final carried = vm.carryOver;
+      expect(carried, isNotNull);
+
+      // Spending today comes out of this cycle, not the carry-over.
+      await transactions.addTransaction(
+        TransactionDraft(
+          title: 'Spar',
+          amount: 120,
+          category: DefaultCategories.groceries,
+          date: now,
+          walletId: 'w-cash',
+        ),
+      );
+      await vm.load.execute();
+      expect(vm.carryOver, carried);
     });
   });
 }
