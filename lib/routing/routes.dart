@@ -25,6 +25,9 @@ abstract final class Routes {
   static const String detectedPayments = '/detected';
   static const String notifications = '/notifications';
   static const String bills = '/bills';
+  static const String groceries = '/groceries';
+  static const String prices = '/prices';
+  static const String priceItem = '/prices/item';
   static const String notificationSettings = '/notification-settings';
   static const String profile = '/profile';
   static const String editProfileSegment = 'edit';
@@ -70,6 +73,10 @@ abstract final class Routes {
 
   /// Query parameter for [verifyEmail].
   static const String emailParam = 'email';
+
+  /// [priceItem] for the item with [key] (a `GroceryItem.keyOf` key).
+  static String priceItemFor(String key) =>
+      Uri(path: priceItem, queryParameters: {nameParam: key}).toString();
 
   /// [verifyEmail] for the account [email].
   static String verifyEmailFor(String email) =>
