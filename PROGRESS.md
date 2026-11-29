@@ -2,7 +2,7 @@
 
 Running log of what has been built and what comes next. Newest session first.
 
-## Start here (29 Nov 2026, end of session)
+## Start here (29 Nov 2026, end of Session 14)
 
 This is where the next session starts.
 
@@ -10,89 +10,92 @@ This is where the next session starts.
 
 ### Where we ended
 
-The 28 to 29 Nov sessions redesigned every main screen and added several features: app lock, notifications and reminders, usernames, and bills. Everything is committed and pushed (last feature commit `5903b8f`, bills). The user confirmed each feature working on the phone up to and including the Add transaction redesign. **Bills is built and tested but not yet run on the phone,** and its migration isn't applied yet (step 1 below).
+Session 14 fixed sync (an unapplied migration had been failing every round while the app said "Waiting for connection"), then added: a connection mark on Home, paying a bill straight from Add transaction, bills on Regular payments, the Wallets redesign, code-based password reset with Brevo email, and the shopping list with a price tracker. **Everything is committed, pushed and confirmed working on the phone,** including a bill reminder arriving at its time. All 11 migrations are applied. Last commit before this note: `e9be84c` (shopping list).
 
 ### Where things stand
 
 - **Everything is in a database.** Data is saved on the phone first (Drift, works offline) and synced to Supabase (Postgres with row-level security). Fake repositories exist for tests only.
-- **Sign-in:** Supabase Auth with email or username and a password. Email confirmation is required, and an optional fingerprint or PIN app lock is available.
-- **Quality:** `flutter analyze` clean, 327 tests pass. Pushed to `origin/main` (GitHub `X3KSIS/Mobile-Expense-Tracker`).
+- **Sign-in:** Supabase Auth with email or username and a password. Email confirmation and password reset use 8-digit emailed codes (no links), sent through Brevo. Optional fingerprint or PIN app lock.
+- **Quality:** `flutter analyze` clean, 375 tests pass. Pushed to `origin/main` (GitHub `X3KSIS/Mobile-Expense-Tracker`).
 - **Phone:** TECNO KM7 (`1519137578004351`), Android 15.
 
 ### What the app does
 
 - **Capture:**
-  - Add (Recent shortcuts, a "Paste a MoMo or bank SMS" button, Today/Yesterday chips), Edit, Spend again and Undo delete.
+  - Add (Recent shortcuts, a "Paste a MoMo or bank SMS" button, Today/Yesterday chips), Edit, Spend again and Undo delete. A title matching a bill due soon offers "Pays your … bill", which moves the bill on when saved.
   - Payments read from notifications, to review and add.
+  - Shopping list: tick items off with prices at the shop; Finish shopping records the trip as one Groceries expense.
   - Default wallet.
 - **See spending:**
-  - Home: time-of-day greeting with the preferred name; a spending hero (spent this cycle against last, daily bars, safe to spend); Where it went with budget status; habit tip; recent activity; wallets; banners for payments to review and overdue bills.
+  - Home: greeting with the preferred name and a connection mark (online/offline, can be turned off); a spending hero (spent this cycle against last, daily bars, safe to spend); Where it went with budget status; habit tip; recent activity; wallets; banners for payments to review and overdue bills.
   - Activity: Spent this week card and spent-per-day headings. History, full-screen search.
-  - Reports: one money card, a month picker back to the first month with data, habits, regular payments, categories, trend, heatmap. Category trends.
+  - Reports: one money card, a month picker back to the first month with data, habits, regular payments (with your bills), categories, trend, heatmap. Category trends.
+  - Regular payments: your bills plus repeat payments found in the spending, counted once, with what goes out every month.
+  - Price tracker: each item's latest price per unit and change, cheapest shop, and how the basket compares with about 3 months ago.
 - **Plan:**
   - Budgets per pay cycle: pace marker on each bar, over or under plan, "Spent on budgets" summary, "Not budgeted yet" suggestions.
-  - Bills: reminders, overdue list, mark as paid.
-  - Payday, wallets and transfers.
+  - Bills: reminders, overdue list, mark as paid, paid from Add transaction.
+  - Wallets: balance and what was spent from each this pay cycle, charges, transfers. Payday.
 - **Notifications:**
   - Notifications page from the Home bell: budgets, regular payments, bills, payments to review.
-  - Phone reminders: a daily "anything to record?" reminder, and bill reminders (a week, 3 days and the day before, then every morning while overdue).
-  - Settings for both reminder times.
-- **Account:** Profile (tracking stats: day streak, this month, months tracked), personal details (photo, preferred name, username, phone), change password, sync status, help sheet, sign out.
-- **Preferences:** theme, payday, budget warning level, default wallet, Home options, hide in recent apps, app lock.
+  - Phone reminders: a daily "anything to record?" reminder, and bill reminders (a week, 3 days and the day before, then every morning while overdue). Settings for both times.
+- **Account:** Profile (tracking stats), personal details (photo, preferred name, username, phone), change password, sync status ("Saved online", "Waiting for connection" or "Couldn't sync"), help sheet, sign out.
+- **Preferences:** theme, payday, budget warning level, default wallet, Home options (habits, hide amounts, connection status), hide in recent apps, app lock.
 - **Manage:** categories, CSV export.
 
 ### Backend (Supabase)
 
 - **Project:** "X3KSIS's Project", ref `ambfmaujbnraqiujckoh`, eu-west-1, free plan. Dashboard: https://supabase.com/dashboard/project/ambfmaujbnraqiujckoh
-- **Migrations** (paste a file's *contents* into the SQL Editor, not its path):
-  1. `20261127000000_init.sql`: tables, RLS, `sync_guard`, new-user seeding. Applied.
-  2. `20261128000000_preferences.sql`. Applied.
-  3. `20261128010000_profile_photos.sql` (`avatars` bucket). Applied.
-  4. `20261128020000_privacy_screen.sql`. Applied.
-  5. `20261128030000_app_lock.sql`. Applied.
-  6. `20261129000000_notifications.sql`. Applied.
-  7. `20261129010000_preferred_name.sql`. Applied (greeting confirmed working).
-  8. `20261129020000_usernames.sql`. Applied (usernames confirmed working).
-  9. `20261129030000_bills.sql`: the `bills` table and `bill_reminder_minutes`. Applied 28 Nov (sync had been failing without it).
-  10. `20261129040000_connection_status.sql`: `show_connection_status` on profiles. Applied 29 Nov (sync confirmed working).
-  11. `20261129050000_groceries.sql`: `grocery_items` and `price_records`. Applied 29 Nov.
-- **Edge Function** `sign-in-with-username` (`supabase/functions/`), deployed with Verify JWT off. Confirmed working.
+- **Migrations** (paste a file's *contents* into the SQL Editor, not its path; copying it to the clipboard with `Get-Content -Raw -Encoding UTF8 <file> | Set-Clipboard` is easiest). **All applied:**
+  1. `20261127000000_init.sql`: tables, RLS, `sync_guard`, new-user seeding.
+  2. `20261128000000_preferences.sql`.
+  3. `20261128010000_profile_photos.sql` (`avatars` bucket).
+  4. `20261128020000_privacy_screen.sql`.
+  5. `20261128030000_app_lock.sql`.
+  6. `20261129000000_notifications.sql`.
+  7. `20261129010000_preferred_name.sql`.
+  8. `20261129020000_usernames.sql`.
+  9. `20261129030000_bills.sql`: `bills` and `bill_reminder_minutes`.
+  10. `20261129040000_connection_status.sql`: `show_connection_status`.
+  11. `20261129050000_groceries.sql`: `grocery_items` and `price_records`.
+- **An unapplied migration breaks all sync** (the app shows "Couldn't sync"). Check a table or column with `curl -H "apikey: <publishable key>" <url>/rest/v1/<table>?select=<col>&limit=1`: PGRST205 or 42703 means missing, 42501 (permission denied) means it exists.
+- **Edge Function** `sign-in-with-username` (`supabase/functions/`), deployed with Verify JWT off.
 - **New tables need explicit grants** (`grant select, insert, update ... to authenticated`): this project grants nothing by default.
 - **Config:** URL and publishable key are built into `SupabaseConfig`. Never put the secret or service_role key in the app.
-- **Email:** only Supabase's default link email until custom SMTP is set up. The link confirms the account even though the page it opens shows "localhost".
+- **Email:** custom SMTP through Brevo (free plan, 300 a day): login `c5a96b001@smtp-brevo.com`, sender paulmubanga6@gmail.com, Brevo's IP blocking for SMTP keys turned off (Supabase's sending addresses aren't fixed). Templates in `supabase/templates/` (code only). Supabase rate limit 30 emails an hour. If emails fail, read Authentication logs: the `/recover` or `/signup` entry's `error` field ("535 Authentication failed" means the SMTP key in Supabase is wrong). Claude never types the SMTP key; the user pastes it. Setup: `supabase/README.md`, section 3.
 - **Device database:** Drift schema version 11.
 
 ### How to run and check
 
-- **Build and run from VS Code (F5) or a normal terminal**, not from Claude's shell: its network breaks Gradle downloads. `flutter run -d 1519137578004351`.
+- **Build and run from VS Code (F5) or a normal terminal**, not from Claude's shell: its network breaks Gradle downloads. `flutter run -d 1519137578004351`. A new package or Drift change needs a full restart (`R`), not hot reload.
 - **Android build settings in place:** NDK 30.0.16248370; Kotlin in-process, no incremental builds; `FlutterFragmentActivity` (app lock); core library desugaring and the notification receivers.
 - **`flutter_local_notifications` is pinned to ^22** (23 needs compileSdk 37, beyond AGP 9.1). Don't upgrade it without moving the Android build to SDK 37.
 - **Reading the phone's database:** `adb exec-out run-as com.example.flutter_expensetracker cat app_flutter/expense_tracker.sqlite > phone.sqlite` (`adb` is `%LOCALAPPDATA%\Android\sdk\platform-tools\adb.exe`). Don't take phone screenshots.
-- **Checking screens without the phone:** a throwaway golden test in `test/` loads the fonts (see earlier sessions), renders into `build/shots/`, then gets deleted.
+- **Checking screens without the phone:** a throwaway golden test in `test/` loads the fonts with `FontLoader('PlusJakartaSans')` from `assets/fonts/`, renders into `build/shots/` with `--update-goldens`, then gets deleted. Icons show as squares there (no icon font); that's expected.
+- **Layout tests must load the real font:** the default test font has different metrics and hid a 1px overflow (`test/ui/reports/report_widgets_test.dart` shows how).
 
 ### Open issues
 
-1. ~~Transactions may not reach the phone's database file.~~ Closed 29 Nov: the force-close check passed (an expense added, the app swiped away and reopened, the expense still there).
-2. **Password reset** opens "localhost": fixed in the app (code-based reset, Session 14). Brevo SMTP set up 29 Nov (sender paulmubanga6@gmail.com, Brevo IP blocking for SMTP keys turned off so Supabase can send) and both code templates pasted; codes are 8 digits. Password reset by code confirmed working on the phone (a first key failed with Brevo "535 Authentication failed"; a freshly generated key fixed it).
-3. **Username sign-in rate limit:** Supabase's per-IP sign-in limit sees the Edge Function's address, so it's shared by all username sign-ins. Fine at this scale.
-4. **Re-running `flutter_native_splash`** may reset the AppCompat launch themes the app lock needs on Android 8 and below. Check `android/app/src/main/res/values*/styles.xml` afterwards.
+1. **Username sign-in rate limit:** Supabase's per-IP sign-in limit sees the Edge Function's address, so it's shared by all username sign-ins. Fine at this scale.
+2. **Re-running `flutter_native_splash`** may reset the AppCompat launch themes the app lock needs on Android 8 and below. Check `android/app/src/main/res/values*/styles.xml` afterwards.
+3. **Emails from a Gmail sender** may land in spam. Sending from an own domain (verified in Brevo with DKIM and DMARC) would fix it.
 
 ### Workflow
 
-- **Commit and push** each feature as it's finished (`git push origin main`). Never add AI attribution.
-- **New packages need approval.** In use: `provider`, `go_router`, `intl`, `notification_listener_service`, `drift`, `drift_flutter`, `supabase_flutter`, `image_picker`, `share_plus`, `local_auth`, `flutter_local_notifications` (^22), `timezone`, plus dev tools.
+- **Commit and push** each feature once the user has checked it on the phone (`git push origin main`), in logical steps that each build. Never add AI attribution.
+- **New packages need approval.** In use: `provider`, `go_router`, `intl`, `notification_listener_service`, `drift`, `drift_flutter`, `supabase_flutter`, `image_picker`, `share_plus`, `local_auth`, `flutter_local_notifications` (^22), `timezone`, `connectivity_plus`, plus dev tools.
 - **Rules:** `flutter analyze` at zero, tests with every change, render new screens in light and dark.
-- **Data:** every new kind of data needs a Drift table or column (bump `schemaVersion`), a Supabase migration with RLS and grants, and an entry in the sync table list.
+- **Data:** every new kind of data needs a Drift table or column (bump `schemaVersion`), a Supabase migration with RLS, grants and the sync guard, an entry in the sync table list, and the user running the migration before testing.
+- **ViewModels that reload on repository changes** use the `_reloadAgain` pattern (a change during a load loads once more); `Command.execute` while running returns the run already in flight.
 - **Bash heredocs with quotes get mangled** in Claude's shell: write edit scripts to the scratchpad with Write and run them with `python -I`.
 
 ### Pick up next
 
-1. **Bills on the phone:** done 29 Nov (adding, overdue on Home and at the top, Mark as paid). A reminder arriving at the chosen time is still unchecked.
-2. **Paying a bill from Add transaction:** check on the phone (see Session 14).
-3. **Next features to consider:**
-   - **Groceries:** run migration 11, then check the shopping list and price tracker on the phone (Profile → Shopping list / Price tracker).
-   - **Receipts:** attach a photo to a transaction (Supabase Storage; `image_picker` already in). Needs a migration and a Storage bucket.
-4. **Later:** personal inflation with the price tracker, grocery lists. Direct MoMo and bank APIs wait for the institutions (the seam is ready).
+1. **Next features to consider:**
+   - **Receipts:** attach a photo to a transaction (Supabase Storage; `image_picker` already in). Needs a migration and a Storage bucket; mind the free plan's 1 GB.
+   - **Several shopping lists** ("Monthly shop", "Weekly top-up"), if one list feels limiting.
+   - **Own email domain** for the code emails (open issue 3).
+2. **Later:** direct MoMo and bank APIs wait for the institutions (the seam is ready).
 
 ## Session 14: 29 Nov 2026
 
@@ -106,7 +109,9 @@ The 28 to 29 Nov sessions redesigned every main screen and added several feature
 - **Wallets redesign:** the hero adds "Spent this month/since payday" and "On charges" (Fees & charges from all wallets) under the total; Move money sits under the hero (with a hint when there's only one wallet); each wallet shows its balance, what was spent from it this pay cycle with its share as a bar, and a danger mark below zero ("an income or transfer may be missing"). `WalletSpending.compute` (`domain/models/wallet_spending.dart`); `WalletsViewModel` takes the settings for the payday.
 - **Code-based password reset:** "Forgot password?" sends a code and opens `/reset-password` (code, new password, confirm, resend after 60s); `AuthRepository.resetPassword` verifies the recovery code and sets the password, signing in. Email templates with `{{ .Token }}` in `supabase/templates/`; Brevo SMTP steps in `supabase/README.md`. The confirm-email screen no longer mentions a link.
 - **Shopping list and price tracker:** `/groceries`: add items (amount and unit optional; the same item again adds to its line), "Buy again" suggestions from earlier prices (added with their last amount), tick off into the basket with an inline price box, Finish shopping (shop with chips from earlier trips, wallet, total from the prices or the receipt) records one Groceries expense with the items in the note, saves each priced item as a `PriceRecord` linked to it, and clears the basket. `/prices`: "Your basket" (latest unit prices vs about 3 months ago over at least 3 items, `PriceTrends.basketChange`), each item with its latest unit price and change. `/prices/item`: latest price, change since the last earlier day, cheapest shop over 90 days, every price (deletable). New synced tables `grocery_items`, `price_records` (Drift schema 11, migration 11), `GroceryRepository` (drift + fake), `domain/models/grocery.dart`, `price_trends.dart`. Linked from Profile → Tracking.
-- **Tests:** widget tests that measure layout now load Plus Jakarta Sans (the default test font hid the chart overflow). The sample transactions no longer swap order between midnight and 3 am.
+- **Tests:** widget tests that measure layout now load Plus Jakarta Sans (the default test font hid the chart overflow). The sample transactions no longer swap order between midnight and 3 am. 375 tests.
+- **Confirmed on the phone:** sync and the connection mark, the chart fix, paying a bill from Add, Mark as paid, a bill reminder at its time, Regular payments with bills, Wallets, password reset by code, the shopping list and price tracker. The force-close check passed (open issue closed).
+- **Commits:** `6f97d44`, `6ad2605`, `e6b5eab`, `e298241`, `b3832de`, `8ff6fb6`, `e9be84c`.
 
 ## Session 13: 29 Nov 2026
 
