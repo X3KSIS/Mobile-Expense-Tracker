@@ -2,7 +2,7 @@
 
 Running log of what has been built and what comes next. Newest session first.
 
-## Start here (29 Nov 2026, end of Session 14)
+## Start here (29 Nov 2026, end of Session 15)
 
 This is where the next session starts.
 
@@ -10,20 +10,23 @@ This is where the next session starts.
 
 ### Where we ended
 
-Session 14 fixed sync (an unapplied migration had been failing every round while the app said "Waiting for connection"), then added: a connection mark on Home, paying a bill straight from Add transaction, bills on Regular payments, the Wallets redesign, code-based password reset with Brevo email, and the shopping list with a price tracker. **Everything is committed, pushed and confirmed working on the phone,** including a bill reminder arriving at its time. All 11 migrations are applied. Last commit before this note: `e9be84c` (shopping list).
+Session 15 added "carried over from last cycle" on Wallets and receipt scanning on Add transaction (ML Kit, new package `google_mlkit_text_recognition`), and fixed the Android build failing to download the ML Kit model. **Everything is committed and pushed, but neither feature has been confirmed on the phone yet:** the last build attempt failed on the download, and the fix (`maven.google.com` before `google()`) was pushed without a successful build since. No new migrations; all 11 are applied.
+
+**First thing next session:** `cd android; .\gradlew --stop`, then F5. Confirm the build succeeds, then check Wallets (carry-over line) and Add → Scan receipt with a few real receipts (Shoprite, a fuel slip, a restaurant bill). Tune `ReceiptParser` with any that read wrong.
 
 ### Where things stand
 
 - **Everything is in a database.** Data is saved on the phone first (Drift, works offline) and synced to Supabase (Postgres with row-level security). Fake repositories exist for tests only.
 - **Sign-in:** Supabase Auth with email or username and a password. Email confirmation and password reset use 8-digit emailed codes (no links), sent through Brevo. Optional fingerprint or PIN app lock.
-- **Quality:** `flutter analyze` clean, 375 tests pass. Pushed to `origin/main` (GitHub `X3KSIS/Mobile-Expense-Tracker`).
+- **Quality:** `flutter analyze` clean, 405 tests pass. Pushed to `origin/main` (GitHub `X3KSIS/Mobile-Expense-Tracker`).
 - **Phone:** TECNO KM7 (`1519137578004351`), Android 15.
 
 ### What the app does
 
 - **Capture:**
-  - Add (Recent shortcuts, a "Paste a MoMo or bank SMS" button, Today/Yesterday chips), Edit, Spend again and Undo delete. A title matching a bill due soon offers "Pays your … bill", which moves the bill on when saved.
+  - Add (Recent shortcuts, "Paste SMS" and "Scan receipt" buttons, Today/Yesterday chips), Edit, Spend again and Undo delete. A title matching a bill due soon offers "Pays your … bill", which moves the bill on when saved.
   - Payments read from notifications, to review and add.
+  - Scan receipt: take or pick a photo of a receipt; ML Kit reads it on the phone (offline, Latin script only) and `ReceiptParser` (`lib/utils/`) fills the total, shop, date and category (the one last used at that shop, else a well-known shop's usual one). A note says what it couldn't find. The photo isn't kept.
   - Shopping list: tick items off with prices at the shop; Finish shopping records the trip as one Groceries expense.
   - Default wallet.
 - **See spending:**
@@ -35,7 +38,7 @@ Session 14 fixed sync (an unapplied migration had been failing every round while
 - **Plan:**
   - Budgets per pay cycle: pace marker on each bar, over or under plan, "Spent on budgets" summary, "Not budgeted yet" suggestions.
   - Bills: reminders, overdue list, mark as paid, paid from Add transaction.
-  - Wallets: balance and what was spent from each this pay cycle, charges, transfers. Payday.
+  - Wallets: balance and what was spent from each this pay cycle, charges, transfers. Payday. The total card shows what was carried over from last cycle and how it compares with the cycle before (`CarryOver`). Balances are never stored or reset: they run on from the opening balance, so leftovers carry into the next cycle by themselves.
 - **Notifications:**
   - Notifications page from the Home bell: budgets, regular payments, bills, payments to review.
   - Phone reminders: a daily "anything to record?" reminder, and bill reminders (a week, 3 days and the day before, then every morning while overdue). Settings for both times.
@@ -68,6 +71,8 @@ Session 14 fixed sync (an unapplied migration had been failing every round while
 ### How to run and check
 
 - **Build and run from VS Code (F5) or a normal terminal**, not from Claude's shell: its network breaks Gradle downloads. `flutter run -d 1519137578004351`. A new package or Drift change needs a full restart (`R`), not hot reload.
+- **dl.google.com serves broken large files on this network** (the ML Kit model came back 11 MB of 18 MB, failing with `bad_record_mac`). `android/build.gradle.kts` lists `https://maven.google.com` before `google()`; keep it.
+- **Release builds:** `android/app/proguard-rules.pro` tells R8 to ignore ML Kit's Chinese, Devanagari, Japanese and Korean recognisers (only Latin is bundled).
 - **Android build settings in place:** NDK 30.0.16248370; Kotlin in-process, no incremental builds; `FlutterFragmentActivity` (app lock); core library desugaring and the notification receivers.
 - **`flutter_local_notifications` is pinned to ^22** (23 needs compileSdk 37, beyond AGP 9.1). Don't upgrade it without moving the Android build to SDK 37.
 - **Reading the phone's database:** `adb exec-out run-as com.example.flutter_expensetracker cat app_flutter/expense_tracker.sqlite > phone.sqlite` (`adb` is `%LOCALAPPDATA%\Android\sdk\platform-tools\adb.exe`). Don't take phone screenshots.
@@ -83,7 +88,7 @@ Session 14 fixed sync (an unapplied migration had been failing every round while
 ### Workflow
 
 - **Commit and push** each feature once the user has checked it on the phone (`git push origin main`), in logical steps that each build. Never add AI attribution.
-- **New packages need approval.** In use: `provider`, `go_router`, `intl`, `notification_listener_service`, `drift`, `drift_flutter`, `supabase_flutter`, `image_picker`, `share_plus`, `local_auth`, `flutter_local_notifications` (^22), `timezone`, `connectivity_plus`, plus dev tools.
+- **New packages need approval.** In use: `provider`, `go_router`, `intl`, `notification_listener_service`, `google_mlkit_text_recognition`, `drift`, `drift_flutter`, `supabase_flutter`, `image_picker`, `share_plus`, `local_auth`, `flutter_local_notifications` (^22), `timezone`, `connectivity_plus`, plus dev tools.
 - **Rules:** `flutter analyze` at zero, tests with every change, render new screens in light and dark.
 - **Data:** every new kind of data needs a Drift table or column (bump `schemaVersion`), a Supabase migration with RLS, grants and the sync guard, an entry in the sync table list, and the user running the migration before testing.
 - **ViewModels that reload on repository changes** use the `_reloadAgain` pattern (a change during a load loads once more); `Command.execute` while running returns the run already in flight.
@@ -92,10 +97,28 @@ Session 14 fixed sync (an unapplied migration had been failing every round while
 ### Pick up next
 
 1. **Next features to consider:**
-   - **Receipts:** attach a photo to a transaction (Supabase Storage; `image_picker` already in). Needs a migration and a Storage bucket; mind the free plan's 1 GB.
+   - **Budget rollover:** an optional per-budget switch so unspent (or overspent) money moves into the next cycle's limit. Needs a column, a migration and the sync entry. Budgets reset each cycle today.
    - **Several shopping lists** ("Monthly shop", "Weekly top-up"), if one list feels limiting.
    - **Own email domain** for the code emails (open issue 3).
 2. **Later:** direct MoMo and bank APIs wait for the institutions (the seam is ready).
+3. **Future improvements:** receipt photos on transactions (Supabase Storage; `image_picker` already in; mind the free plan's 1 GB). The user put this off on 29 Nov.
+
+## Session 15: 29 Nov 2026 (night)
+
+### Done
+
+- **Carry-over question answered:** wallet balances are never stored or reset (opening balance plus everything since), so money left at the end of a cycle carries into the next by itself. Budgets reset each cycle (no rollover; listed under Pick up next).
+- **Carried over on Wallets:** the total card ends with "ZMW 1,300.00 carried over from last pay cycle. ZMW 700.00 more than the pay cycle before." ("month" with payday 1; "short at the start" when negative; hidden until something was recorded before this cycle). `CarryOver.compute` (`domain/models/carry_over.dart`): money held across wallets at this payday and at the one before. No database change.
+- **Receipt scanning:** Add transaction has "Paste SMS" and "Scan receipt" side by side (`FillButton`, replaces `MessageButton`). Scan opens a sheet (Take a photo / Choose a photo, `receipt_source_sheet.dart`); `image_picker` gives a photo up to 2000px; `ReceiptRepositoryMlKit` reads it with `ReceiptTextService` (ML Kit, Latin script, on the phone, offline) and `ReceiptParser` (`lib/utils/receipt_parser.dart`) picks out:
+  - **total:** lines are put back into rows by position (label and amount are separate columns), then the amount beside the strongest label (Grand total / Amount due / Total incl, then Total, then Amount/Due), skipping subtotal, VAT, cash, change, tendered, savings; an amount on the line below its label counts; otherwise the largest unlabelled amount.
+  - **shop:** a list of well-known names (Shoprite, Pick n Pay, Spar, Choppies, Hungry Lion, Puma, TotalEnergies, ZESCO…) with their category, else the first header line that isn't an address, phone, TPIN or "tax invoice".
+  - **date:** day first; month first only when day first is impossible; written months; future or older than 2 years ignored; time from the same row or anywhere.
+  - **category:** the one last used at that shop, else the shop's usual one, else words like pharmacy, restaurant or diesel.
+  A note on the form says what was read or what's missing; nothing saves until Save. The photo isn't kept. `ReceiptRepository` is provided at app level with a fake for tests.
+- **Android:** `android/app/proguard-rules.pro` keeps R8 from failing on ML Kit's other-language classes (relies on Flutter including that file by default; untested until a release build). Gradle downloads of the ML Kit model failed with `bad_record_mac`: `dl.google.com` serves an 11 MB broken copy of the 18 MB file on this network, while `maven.google.com` serves it whole (checksums verified), so `android/build.gradle.kts` lists `https://maven.google.com` first.
+- **Receipt photos** (storing them) moved to Future improvements at the user's request.
+- **Tests:** 405 (carry-over, parser on realistic layouts, scan flow in the view model).
+- **Not yet confirmed on the phone:** both features and the build fix.
 
 ## Session 14: 29 Nov 2026
 
