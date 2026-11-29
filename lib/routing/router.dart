@@ -167,6 +167,7 @@ GoRouter router(AuthRepository authRepository) {
               categoryRepository: context.read(),
               walletRepository: context.read(),
               billRepository: context.read(),
+              receiptRepository: context.read(),
               initialType: query[Routes.typeParam] == 'income'
                   ? TransactionType.income
                   : TransactionType.expense,

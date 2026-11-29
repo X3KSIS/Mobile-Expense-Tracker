@@ -14,6 +14,8 @@ import 'package:flutter_expensetracker/data/repositories/category/category_repos
 import 'package:flutter_expensetracker/data/repositories/category/category_repository_local_fake.dart';
 import 'package:flutter_expensetracker/data/repositories/detected_payment/detected_payment_repository.dart';
 import 'package:flutter_expensetracker/data/repositories/detected_payment/detected_payment_repository_local_fake.dart';
+import 'package:flutter_expensetracker/data/repositories/receipt/receipt_repository.dart';
+import 'package:flutter_expensetracker/data/repositories/receipt/receipt_repository_local_fake.dart';
 import 'package:flutter_expensetracker/data/repositories/reminder/reminder_repository.dart';
 import 'package:flutter_expensetracker/data/repositories/reminder/reminder_repository_local_fake.dart';
 import 'package:flutter_expensetracker/data/repositories/settings/settings_repository.dart';
@@ -100,5 +102,6 @@ List<SingleChildWidget> instantAppProviders({bool signedIn = false}) => [
   ChangeNotifierProvider<AccountLinkRepository>(
     create: (_) => AccountLinkRepositoryApi(),
   ),
+  Provider<ReceiptRepository>(create: (_) => ReceiptRepositoryLocalFake()),
   ChangeNotifierProvider<SyncRepository>(create: (_) => FakeSyncRepository()),
 ];

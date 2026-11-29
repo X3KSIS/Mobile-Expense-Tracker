@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../domain/models/transaction.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/currency.dart';
 import '../../../utils/dates.dart';
+import '../../../utils/result.dart';
 import '../../core/themes/colors.dart';
 import '../../core/themes/theme.dart';
 import '../../core/themes/dimens.dart';
@@ -21,9 +23,10 @@ import '../view_models/add_transaction_view_model.dart';
 import 'amount_input.dart';
 import 'bill_link.dart';
 import 'date_chips.dart';
-import 'message_button.dart';
+import 'fill_button.dart';
 import 'quick_picks.dart';
 import 'message_sheet.dart';
+import 'receipt_source_sheet.dart';
 
 /// Form to record an expense or income, or to edit one.
 class AddTransactionScreen extends StatefulWidget {
@@ -124,6 +127,60 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     _note.text = prefill.note;
   }
 
+  /// Takes or picks a photo of a receipt, reads it, and fills the fields
+  /// that were found.
+  Future<void> _scanReceipt() async {
+    final source = await showReceiptSourceSheet(context);
+    if (source == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    void tell(String text) => messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+
+    final XFile? file;
+    try {
+      // Large enough for small print, small enough to read quickly.
+      file = await ImagePicker().pickImage(
+        source: source == ReceiptSource.camera
+            ? ImageSource.camera
+            : ImageSource.gallery,
+        maxWidth: 2000,
+        maxHeight: 2000,
+        imageQuality: 90,
+      );
+    } on Exception {
+      tell(
+        source == ReceiptSource.camera
+            ? "Couldn't open the camera."
+            : "Couldn't open your photos.",
+      );
+      return;
+    }
+    if (file == null || !mounted) return;
+
+    final scan = widget.viewModel.scanReceipt;
+    await scan.execute(file.path);
+    if (!mounted) return;
+    final result = scan.result;
+    scan.clearResult();
+    switch (result) {
+      case Ok(value: final prefill?):
+        final amount = prefill.amount;
+        final title = prefill.title;
+        if (amount != null) _amount.text = amount;
+        if (title != null) _title.text = title;
+      case Ok():
+        tell(
+          "Couldn't read that receipt. Try a sharper photo, flat and in "
+          'good light.',
+        );
+      case Error():
+        tell("Couldn't read the photo. Please try again.");
+      case null:
+        break;
+    }
+  }
+
   void _applyQuickPick(QuickPick pick) {
     final filled = widget.viewModel.applyQuickPick(pick);
     _title.text = filled.title;
@@ -147,7 +204,11 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     return Scaffold(
       body: SafeArea(
         child: ListenableBuilder(
-          listenable: Listenable.merge([viewModel, viewModel.save]),
+          listenable: Listenable.merge([
+            viewModel,
+            viewModel.save,
+            viewModel.scanReceipt,
+          ]),
           builder: (context, _) => Form(
             key: _formKey,
             child: ListView(
@@ -180,8 +241,24 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 ),
                 if (!viewModel.isEditing) ...[
                   const SizedBox(height: Dimens.gapM),
-                  MessageButton(onTap: _fillFromMessage),
+                  _FillOptions(
+                    viewModel: viewModel,
+                    onPasteMessage: _fillFromMessage,
+                    onScanReceipt: _scanReceipt,
+                  ),
                 ],
+                FadeSwitcher(
+                  child: viewModel.receiptNote == null
+                      ? const SizedBox(
+                          key: ValueKey('no-receipt-note'),
+                          width: double.infinity,
+                        )
+                      : Padding(
+                          key: ValueKey(viewModel.receiptNote),
+                          padding: const EdgeInsets.only(top: Dimens.gapM),
+                          child: _ReceiptNote(viewModel: viewModel),
+                        ),
+                ),
                 const SizedBox(height: Dimens.gapL),
                 AmountInput(
                   controller: _amount,
@@ -315,6 +392,94 @@ class _WalletSection extends StatelessWidget {
           onSelected: viewModel.selectWallet,
         ),
       ],
+    );
+  }
+}
+
+/// Quicker ways to fill the form: paste an SMS, and scan a receipt when
+/// the phone can.
+class _FillOptions extends StatelessWidget {
+  const _FillOptions({
+    required this.viewModel,
+    required this.onPasteMessage,
+    required this.onScanReceipt,
+  });
+
+  final AddTransactionViewModel viewModel;
+  final VoidCallback onPasteMessage;
+  final VoidCallback onScanReceipt;
+
+  @override
+  Widget build(BuildContext context) {
+    final paste = FillButton(
+      icon: Icons.sms_outlined,
+      label: viewModel.canScanReceipts
+          ? 'Paste SMS'
+          : 'Paste a MoMo or bank SMS',
+      semanticLabel: 'Fill from a MoMo or bank message',
+      onTap: onPasteMessage,
+    );
+    if (!viewModel.canScanReceipts) return paste;
+    return Row(
+      children: [
+        Expanded(child: paste),
+        const SizedBox(width: Dimens.gapS),
+        Expanded(
+          child: FillButton(
+            icon: Icons.document_scanner_outlined,
+            label: 'Scan receipt',
+            busyLabel: 'Reading…',
+            semanticLabel: 'Fill from a photo of a receipt',
+            busy: viewModel.scanReceipt.running,
+            onTap: onScanReceipt,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Says the form was filled from a receipt and what it couldn't find,
+/// with a way to close it.
+class _ReceiptNote extends StatelessWidget {
+  const _ReceiptNote({required this.viewModel});
+
+  final AddTransactionViewModel viewModel;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.only(left: Dimens.gapL),
+      decoration: BoxDecoration(
+        color: colors.surfaceMuted,
+        borderRadius: BorderRadius.circular(Dimens.radiusTile),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.document_scanner_outlined,
+            size: Dimens.iconSizeSmall,
+            color: colors.textSecondary,
+          ),
+          const SizedBox(width: Dimens.gapS),
+          Expanded(
+            child: Text(
+              viewModel.receiptNote ?? '',
+              style: context.text.caption.copyWith(color: colors.textPrimary),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Close',
+            onPressed: viewModel.dismissReceiptNote,
+            icon: Icon(
+              Icons.close_rounded,
+              size: Dimens.iconSizeSmall,
+              color: colors.textSecondary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

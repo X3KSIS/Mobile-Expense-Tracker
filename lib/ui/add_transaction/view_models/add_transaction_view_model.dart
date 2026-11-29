@@ -2,11 +2,13 @@ import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/bill/bill_repository.dart';
 import '../../../data/repositories/category/category_repository.dart';
+import '../../../data/repositories/receipt/receipt_repository.dart';
 import '../../../data/repositories/transaction/transaction_repository.dart';
 import '../../../data/repositories/wallet/wallet_repository.dart';
 import '../../../domain/models/bill.dart';
 import '../../../domain/models/bill_match.dart';
 import '../../../domain/models/money_message.dart';
+import '../../../domain/models/receipt_scan.dart';
 import '../../../domain/models/transaction_category.dart';
 import '../../../domain/models/transaction.dart';
 import '../../../domain/models/transaction_draft.dart';
@@ -44,6 +46,10 @@ typedef QuickPick = ({
 /// controllers.
 typedef MessagePrefill = ({String amount, String title, String note});
 
+/// The text fields filled from a receipt; null ones were not found and
+/// keep what the user typed.
+typedef ReceiptPrefill = ({String? amount, String? title});
+
 /// State for the transaction form: type, category, wallet, date and
 /// saving. Adds a new transaction (from [repeat] when given), or edits
 /// [editing].
@@ -53,6 +59,7 @@ class AddTransactionViewModel extends ChangeNotifier {
     required this._categoryRepository,
     required this._walletRepository,
     this._billRepository,
+    this._receiptRepository,
     TransactionType initialType = TransactionType.expense,
     this._initialCategoryId,
     this._initialMessage,
@@ -78,6 +85,7 @@ class AddTransactionViewModel extends ChangeNotifier {
     }
     loadCategories = Command0<void>(_loadCategories)..execute();
     save = Command1<void, TransactionInput>(_save);
+    scanReceipt = Command1<ReceiptPrefill?, String>(_scanReceipt);
   }
 
   final TransactionRepository _transactionRepository;
@@ -86,6 +94,9 @@ class AddTransactionViewModel extends ChangeNotifier {
 
   /// For linking a payment to the bill it pays; none without it.
   final BillRepository? _billRepository;
+
+  /// For filling the form from a photo of a receipt; none without it.
+  final ReceiptRepository? _receiptRepository;
   final String? _initialCategoryId;
 
   /// The wallet picked first for a new transaction (a preference).
@@ -98,6 +109,11 @@ class AddTransactionViewModel extends ChangeNotifier {
 
   late final Command0<void> loadCategories;
   late final Command1<void, TransactionInput> save;
+
+  /// Reads the receipt photo at the given path and fills the form from
+  /// it. Completes with the text fields to fill, or null when nothing
+  /// could be read from the photo.
+  late final Command1<ReceiptPrefill?, String> scanReceipt;
 
   TransactionType _type;
   List<TransactionCategory> _categories = const [];
@@ -353,6 +369,94 @@ class AddTransactionViewModel extends ChangeNotifier {
   static String? _titleFromHint(MoneyMessage message) =>
       message.categoryHint == 'Utilities' ? 'ZESCO units' : message.provider;
 
+  /// Whether the form offers scanning a receipt: new transactions only.
+  bool get canScanReceipts => _receiptRepository != null && !isEditing;
+
+  ReceiptScan? _receipt;
+
+  /// What the last scanned receipt was missing, for a note on the form;
+  /// null before a scan or when everything was found.
+  String? get receiptNote {
+    final receipt = _receipt;
+    if (receipt == null) return null;
+    final missing = [
+      if (receipt.total == null) 'the total',
+      if (receipt.date == null) 'the date',
+    ];
+    if (missing.isEmpty) return 'Read from your receipt. Check it matches.';
+    return "Read from your receipt, but couldn't find ${missing.join(' or ')}. "
+        'Fill that in yourself.';
+  }
+
+  void dismissReceiptNote() {
+    _receipt = null;
+    _notify();
+  }
+
+  Future<Result<ReceiptPrefill?>> _scanReceipt(String imagePath) async {
+    final repository = _receiptRepository;
+    if (repository == null) {
+      return Result.error(Exception('Scanning is not available'));
+    }
+    final result = await repository.scan(imagePath);
+    switch (result) {
+      case Ok(:final value):
+        if (value.isEmpty) return const Result.ok(null);
+        return Result.ok(applyReceipt(value));
+      case Error(:final error):
+        return Result.error(error);
+    }
+  }
+
+  /// Fills the form from [receipt]: an expense, dated when the receipt
+  /// says, under the category last used for that shop (or the shop's
+  /// usual one). Returns the amount and title for the text fields.
+  ReceiptPrefill applyReceipt(ReceiptScan receipt) {
+    _receipt = receipt;
+    _filledFromMessage = true;
+    if (_type != TransactionType.expense) {
+      _type = TransactionType.expense;
+      _selectedCategory = _firstCategory();
+    }
+    final category = _categoryForShop(receipt);
+    if (category != null) {
+      _selectedCategory = category;
+      _categoryChosen = true;
+    }
+    final date = receipt.date;
+    if (date != null && !date.isAfter(_clock())) _date = date;
+    _notify();
+
+    final total = receipt.total;
+    return (
+      amount: total?.toStringAsFixed(total % 1 == 0 ? 0 : 2),
+      title: receipt.shop,
+    );
+  }
+
+  /// The category of the latest expense at the same shop, else the one
+  /// the receipt suggests.
+  TransactionCategory? _categoryForShop(ReceiptScan receipt) {
+    final options = categories;
+    final shop = receipt.shop?.trim().toLowerCase();
+    if (shop != null && shop.isNotEmpty) {
+      final past = [
+        for (final t in _history)
+          if (!t.isIncome && t.title.trim().toLowerCase() == shop) t,
+      ]..sort((a, b) => b.date.compareTo(a.date));
+      for (final t in past) {
+        final match = options
+            .where((c) => c.name == t.categoryName)
+            .firstOrNull;
+        if (match != null) return match;
+      }
+    }
+    final hint = receipt.categoryHint;
+    return hint == null
+        ? null
+        : options.where((c) => c.name == hint).firstOrNull;
+  }
+
   void selectWallet(Wallet wallet) {
     _selectedWalletId = wallet.id;
     _notify();
@@ -539,6 +643,7 @@ class AddTransactionViewModel extends ChangeNotifier {
     _disposed = true;
     loadCategories.dispose();
     save.dispose();
+    scanReceipt.dispose();
     super.dispose();
   }
 }

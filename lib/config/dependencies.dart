@@ -18,6 +18,8 @@ import '../data/repositories/detected_payment/detected_payment_repository.dart';
 import '../data/repositories/grocery/grocery_repository.dart';
 import '../data/repositories/grocery/grocery_repository_drift.dart';
 import '../data/repositories/detected_payment/detected_payment_repository_notifications.dart';
+import '../data/repositories/receipt/receipt_repository.dart';
+import '../data/repositories/receipt/receipt_repository_mlkit.dart';
 import '../data/repositories/reminder/reminder_repository.dart';
 import '../data/repositories/reminder/reminder_repository_local.dart';
 import '../data/repositories/settings/settings_repository.dart';
@@ -106,6 +108,8 @@ Future<List<SingleChildWidget>> createProviders(SupabaseConfig config) async {
     ChangeNotifierProvider<DetectedPaymentRepository>(
       create: (_) => DetectedPaymentRepositoryNotifications(db),
     ),
+    // Reads receipt photos on the phone (ML Kit, offline).
+    Provider<ReceiptRepository>(create: (_) => ReceiptRepositoryMlKit()),
     // Ready for institution APIs (MTN MoMo, Airtel Money, banks). Add a
     // ProviderApiService for each one once API access is granted.
     ChangeNotifierProvider<AccountLinkRepository>(
