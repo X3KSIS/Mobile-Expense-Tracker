@@ -6,6 +6,11 @@ import '../data/repositories/auth/auth_repository.dart';
 import '../data/repositories/settings/settings_repository.dart';
 import '../domain/models/money_message.dart';
 import '../domain/models/transaction.dart';
+import '../ui/groceries/view_models/grocery_list_view_model.dart';
+import '../ui/groceries/view_models/price_tracker_view_model.dart';
+import '../ui/groceries/widgets/grocery_list_screen.dart';
+import '../ui/groceries/widgets/price_item_screen.dart';
+import '../ui/groceries/widgets/price_tracker_screen.dart';
 import '../ui/activity/view_models/activity_view_model.dart';
 import '../ui/activity/widgets/activity_screen.dart';
 import '../ui/add_transaction/view_models/add_transaction_view_model.dart';
@@ -295,6 +300,52 @@ GoRouter router(AuthRepository authRepository) {
           child: Builder(
             builder: (context) =>
                 BillsScreen(viewModel: context.read<BillsViewModel>()),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: Routes.groceries,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (context) => GroceryListViewModel(
+            groceryRepository: context.read(),
+            transactionRepository: context.read(),
+            categoryRepository: context.read(),
+            walletRepository: context.read(),
+            settingsRepository: context.read(),
+          ),
+          child: Builder(
+            builder: (context) => GroceryListScreen(
+              viewModel: context.read<GroceryListViewModel>(),
+            ),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: Routes.prices,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (context) =>
+              PriceTrackerViewModel(groceryRepository: context.read()),
+          child: Builder(
+            builder: (context) => PriceTrackerScreen(
+              viewModel: context.read<PriceTrackerViewModel>(),
+            ),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: Routes.priceItem,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (context) => PriceTrackerViewModel(
+            groceryRepository: context.read(),
+            itemKey: state.uri.queryParameters[Routes.nameParam] ?? '',
+          ),
+          child: Builder(
+            builder: (context) => PriceItemScreen(
+              viewModel: context.read<PriceTrackerViewModel>(),
+            ),
           ),
         ),
       ),

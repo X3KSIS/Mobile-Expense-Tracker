@@ -55,11 +55,12 @@ The 28 to 29 Nov sessions redesigned every main screen and added several feature
   8. `20261129020000_usernames.sql`. Applied (usernames confirmed working).
   9. `20261129030000_bills.sql`: the `bills` table and `bill_reminder_minutes`. Applied 28 Nov (sync had been failing without it).
   10. `20261129040000_connection_status.sql`: `show_connection_status` on profiles. Applied 29 Nov (sync confirmed working).
+  11. `20261129050000_groceries.sql`: `grocery_items` and `price_records`. Applied 29 Nov.
 - **Edge Function** `sign-in-with-username` (`supabase/functions/`), deployed with Verify JWT off. Confirmed working.
 - **New tables need explicit grants** (`grant select, insert, update ... to authenticated`): this project grants nothing by default.
 - **Config:** URL and publishable key are built into `SupabaseConfig`. Never put the secret or service_role key in the app.
 - **Email:** only Supabase's default link email until custom SMTP is set up. The link confirms the account even though the page it opens shows "localhost".
-- **Device database:** Drift schema version 10.
+- **Device database:** Drift schema version 11.
 
 ### How to run and check
 
@@ -89,6 +90,7 @@ The 28 to 29 Nov sessions redesigned every main screen and added several feature
 1. **Bills on the phone:** done 29 Nov (adding, overdue on Home and at the top, Mark as paid). A reminder arriving at the chosen time is still unchecked.
 2. **Paying a bill from Add transaction:** check on the phone (see Session 14).
 3. **Next features to consider:**
+   - **Groceries:** run migration 11, then check the shopping list and price tracker on the phone (Profile → Shopping list / Price tracker).
    - **Receipts:** attach a photo to a transaction (Supabase Storage; `image_picker` already in). Needs a migration and a Storage bucket.
 4. **Later:** personal inflation with the price tracker, grocery lists. Direct MoMo and bank APIs wait for the institutions (the seam is ready).
 
@@ -103,6 +105,7 @@ The 28 to 29 Nov sessions redesigned every main screen and added several feature
 - **Bills on Regular payments:** "Your bills" (soonest due first, tap opens Bills) sits under the total, and their monthly cost counts in "Goes out every month"; spotted sections say "Found in your spending" and spotted bills are "Other bills". Reports' Regular payments shows a "Your bills" line (count, next due, monthly cost) above the spotted ones. `BillMatch.covers`/`withoutBills` (same word rule as linking) keeps a payment the user tracks as a bill from counting twice, now used by Regular payments, Reports, Notifications and the Bills page's "Spotted in your spending" (they compared exact names before).
 - **Wallets redesign:** the hero adds "Spent this month/since payday" and "On charges" (Fees & charges from all wallets) under the total; Move money sits under the hero (with a hint when there's only one wallet); each wallet shows its balance, what was spent from it this pay cycle with its share as a bar, and a danger mark below zero ("an income or transfer may be missing"). `WalletSpending.compute` (`domain/models/wallet_spending.dart`); `WalletsViewModel` takes the settings for the payday.
 - **Code-based password reset:** "Forgot password?" sends a code and opens `/reset-password` (code, new password, confirm, resend after 60s); `AuthRepository.resetPassword` verifies the recovery code and sets the password, signing in. Email templates with `{{ .Token }}` in `supabase/templates/`; Brevo SMTP steps in `supabase/README.md`. The confirm-email screen no longer mentions a link.
+- **Shopping list and price tracker:** `/groceries`: add items (amount and unit optional; the same item again adds to its line), "Buy again" suggestions from earlier prices (added with their last amount), tick off into the basket with an inline price box, Finish shopping (shop with chips from earlier trips, wallet, total from the prices or the receipt) records one Groceries expense with the items in the note, saves each priced item as a `PriceRecord` linked to it, and clears the basket. `/prices`: "Your basket" (latest unit prices vs about 3 months ago over at least 3 items, `PriceTrends.basketChange`), each item with its latest unit price and change. `/prices/item`: latest price, change since the last earlier day, cheapest shop over 90 days, every price (deletable). New synced tables `grocery_items`, `price_records` (Drift schema 11, migration 11), `GroceryRepository` (drift + fake), `domain/models/grocery.dart`, `price_trends.dart`. Linked from Profile → Tracking.
 - **Tests:** widget tests that measure layout now load Plus Jakarta Sans (the default test font hid the chart overflow). The sample transactions no longer swap order between midnight and 3 am.
 
 ## Session 13: 29 Nov 2026

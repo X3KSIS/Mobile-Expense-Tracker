@@ -165,6 +165,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
           onTap: () => context.push(Routes.bills),
         ),
         ProfileMenuItem(
+          icon: Icons.shopping_cart_outlined,
+          title: 'Shopping list',
+          subtitle: 'What to buy, then record the trip',
+          onTap: () => context.push(Routes.groceries),
+        ),
+        ProfileMenuItem(
+          icon: Icons.query_stats_rounded,
+          title: 'Price tracker',
+          subtitle: 'What items cost and how prices move',
+          onTap: () => context.push(Routes.prices),
+        ),
+        ProfileMenuItem(
           icon: Icons.category_outlined,
           title: 'Categories',
           subtitle: 'Add, rename and reorder',
