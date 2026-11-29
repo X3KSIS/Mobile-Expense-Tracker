@@ -1,5 +1,10 @@
 allprojects {
     repositories {
+        // Google's Maven repository through its other address first: on
+        // this network dl.google.com (what google() uses) cut large files
+        // short and corrupted them (the ML Kit text model), while
+        // maven.google.com serves them whole.
+        maven { url = uri("https://maven.google.com") }
         google()
         mavenCentral()
     }
