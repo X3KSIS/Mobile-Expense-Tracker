@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../domain/models/bill.dart';
 import '../../../domain/models/recurring_payment.dart';
+import '../../../routing/routes.dart';
 import '../../../utils/currency.dart';
 import '../../core/themes/colors.dart';
 import '../../core/themes/dimens.dart';
@@ -9,14 +12,17 @@ import '../../core/themes/theme.dart';
 import '../../core/ui/animated_number.dart';
 import '../../core/ui/empty_state.dart';
 import '../../core/ui/fade_switcher.dart';
+import '../../core/ui/list_card.dart';
 import '../../core/ui/mesh_gradient_box.dart';
 import '../../core/ui/recurring_row.dart';
 import '../../core/ui/screen_header.dart';
 import '../../core/ui/skeleton.dart';
+import '../../bills/widgets/bill_row.dart';
 import '../view_models/recurring_view_model.dart';
 
-/// Repeat payments found in the history: what they cost each month, what
-/// is due soon, then subscriptions, bills and regular spending.
+/// Regular payments: what they cost each month, what is due soon, the
+/// user's bills, then subscriptions, bills and regular spending found in
+/// the history.
 class RecurringScreen extends StatelessWidget {
   const RecurringScreen({super.key, required this.viewModel});
 
@@ -76,13 +82,13 @@ class RecurringScreen extends StatelessWidget {
         icon: Icons.event_repeat_outlined,
         title: 'No regular payments yet',
         message:
-            'Once something is paid three times on a rhythm (rent, DStv, '
-            'fuel every week), it shows up here.',
+            'Bills you set up show here, and so does anything paid three '
+            'times on a rhythm (rent, DStv, fuel every week).',
       );
     }
     const sections = [
       (RecurringKind.subscription, 'Subscriptions'),
-      (RecurringKind.bill, 'Bills'),
+      (RecurringKind.bill, 'Other bills'),
       (RecurringKind.regular, 'Regular spending'),
     ];
     return Column(
@@ -90,6 +96,10 @@ class RecurringScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _TotalCard(viewModel: vm),
+        if (vm.bills.isNotEmpty) ...[
+          const SizedBox(height: Dimens.sectionGap),
+          _BillsSection(viewModel: vm),
+        ],
         if (vm.dueSoon.isNotEmpty) ...[
           const SizedBox(height: Dimens.sectionGap),
           _Section(
@@ -104,7 +114,10 @@ class RecurringScreen extends StatelessWidget {
             const SizedBox(height: Dimens.sectionGap),
             _Section(
               title: title,
-              subtitle: '${formatZmw(vm.monthlyTotalOf(kind))} a month',
+              subtitle: vm.bills.isEmpty
+                  ? '${formatZmw(vm.monthlyTotalOf(kind))} a month'
+                  : 'Found in your spending · '
+                        '${formatZmw(vm.monthlyTotalOf(kind))} a month',
               payments: vm.ofKind(kind),
               now: vm.now,
             ),
@@ -122,7 +135,7 @@ class _TotalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final count = viewModel.payments.length;
+    final count = viewModel.count;
     return MeshGradientBox(
       mesh: context.gradients.navyMesh,
       padding: const EdgeInsets.all(Dimens.cardPadding + 2),
@@ -180,6 +193,30 @@ class _TotalCard extends StatelessWidget {
   }
 }
 
+/// The bills the user set up; tapping one opens Bills.
+class _BillsSection extends StatelessWidget {
+  const _BillsSection({required this.viewModel});
+
+  final RecurringViewModel viewModel;
+
+  @override
+  Widget build(BuildContext context) => _TitledSection(
+    title: 'Your bills',
+    subtitle: '${formatZmw(viewModel.billsMonthlyTotal)} a month',
+    child: ListCard(
+      children: [
+        for (final Bill bill in viewModel.bills)
+          BillRow(
+            key: ValueKey(bill.id),
+            bill: bill,
+            now: viewModel.now,
+            onTap: () => context.push(Routes.bills),
+          ),
+      ],
+    ),
+  );
+}
+
 class _Section extends StatelessWidget {
   const _Section({
     required this.title,
@@ -196,6 +233,47 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    return _TitledSection(
+      title: title,
+      subtitle: subtitle,
+      child: Container(
+        padding: const EdgeInsets.all(Dimens.gapL),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(Dimens.radiusList),
+          border: Border.all(color: colors.border),
+        ),
+        child: Column(
+          children: [
+            for (final (i, p) in payments.indexed) ...[
+              if (i > 0)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: Dimens.gapM),
+                  child: Divider(),
+                ),
+              RecurringRow(payment: p, now: now),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A section title and caption over [child].
+class _TitledSection extends StatelessWidget {
+  const _TitledSection({
+    required this.title,
+    required this.subtitle,
+    required this.child,
+  });
+
+  final String title;
+  final String subtitle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -206,26 +284,7 @@ class _Section extends StatelessWidget {
         const SizedBox(height: 2),
         Text(subtitle, style: context.text.caption),
         const SizedBox(height: Dimens.gapM),
-        Container(
-          padding: const EdgeInsets.all(Dimens.gapL),
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: BorderRadius.circular(Dimens.radiusList),
-            border: Border.all(color: colors.border),
-          ),
-          child: Column(
-            children: [
-              for (final (i, p) in payments.indexed) ...[
-                if (i > 0)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: Dimens.gapM),
-                    child: Divider(),
-                  ),
-                RecurringRow(payment: p, now: now),
-              ],
-            ],
-          ),
-        ),
+        child,
       ],
     );
   }

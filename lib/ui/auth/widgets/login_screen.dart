@@ -64,14 +64,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _onResetChanged() {
     final command = widget.viewModel.resetPassword;
-    if (command.running || command.result == null) return;
-    final email = _email.text.trim();
-    final message = command.completed
-        ? "We've sent a password reset link to "
-              '${email.isEmpty ? 'your email' : email}.'
-        : "Couldn't send the reset link. Please try again.";
+    if (!mounted || command.running || command.result == null) return;
+    final completed = command.completed;
     command.clearResult();
-    _showSnackBar(message);
+    if (completed) {
+      context.push(Routes.resetPasswordFor(_email.text.trim()));
+    } else {
+      _showSnackBar("Couldn't send the reset code. Please try again.");
+    }
   }
 
   void _showSnackBar(String message) {

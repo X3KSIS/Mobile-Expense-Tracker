@@ -80,8 +80,8 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                 AuthHeader(
                   title: 'Confirm your email',
                   subtitle:
-                      'We emailed ${viewModel.email}. Enter the code from '
-                      'it below, or open its link and then sign in.',
+                      'We emailed a code to ${viewModel.email}. Enter it '
+                      'below to finish setting up your account.',
                 ),
                 const SizedBox(height: Dimens.sectionGap + 10),
                 FormErrorSlot(message: viewModel.errorMessage),
@@ -90,7 +90,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                   child: LabeledTextField(
                     label: 'Code',
                     controller: _code,
-                    hint: '6-digit code',
+                    hint: 'The code from the email',
                     prefixIcon: Icons.pin_outlined,
                     keyboardType: TextInputType.number,
                     textInputAction: TextInputAction.done,

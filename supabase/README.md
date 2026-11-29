@@ -19,8 +19,23 @@ This creates the tables (profiles, categories, wallets, transfers, transactions,
 In **Authentication → Sign In / Providers → Email**:
 
 - Keep **Email** enabled.
-- **Confirm email** is on by default: new users get a link and must open it before signing in. The app tells them so. For quick testing you can switch it off, but turn it back on before real users sign up.
-- Supabase's built-in email sender is rate-limited and meant for testing. Before launch, add your own SMTP provider under **Authentication → Emails → SMTP settings**.
+- **Confirm email** stays on: new users get a code (8 digits, the "Email OTP length" setting) and type it into the app.
+- Emails carry a code, never a link (a link would open the Site URL, `localhost`). The templates are in `templates/`; paste each into **Authentication → Emails**:
+  - **Confirm signup**: `templates/confirm_signup.html`, subject `Your Expense Tracker code: {{ .Token }}`.
+  - **Reset password**: `templates/reset_password.html`, subject `Your Expense Tracker reset code: {{ .Token }}`. The app asks for the code and the new password (`AuthRepository.resetPassword`).
+
+### Sending email with Brevo (free plan, 300 emails a day)
+
+Supabase's own sender only allows a few emails an hour. Brevo sends them instead:
+
+1. In Brevo, **Senders, domains & dedicated IPs → Senders**: add and verify the address emails come from.
+2. **SMTP & API → SMTP**: note the login (an address ending `@smtp-brevo.com`) and generate an **SMTP key**. Keep the key out of the repo and out of chats; it goes only into Supabase.
+3. In Supabase, **Authentication → Emails → SMTP settings**, turn on custom SMTP:
+   - Sender email: the verified sender. Sender name: `Expense Tracker`.
+   - Host `smtp-relay.brevo.com`, port `587`.
+   - Username: the Brevo SMTP login. Password: the SMTP key.
+4. **Authentication → Rate limits**: raise "emails sent per hour" (Supabase sets it low when custom SMTP is first turned on).
+5. Test: sign up with a new address, and use "Forgot password?" on the sign-in screen.
 
 ## 4. Connect the app
 

@@ -41,9 +41,18 @@ abstract class AuthRepository extends ChangeNotifier {
 
   Future<Result<void>> signOut();
 
-  /// Sends a password reset link. Succeeds even when no account exists for
-  /// [email], so the app never reveals which emails are registered.
+  /// Emails a password reset code. Succeeds even when no account exists
+  /// for [email], so the app never reveals which emails are registered.
   Future<Result<void>> sendPasswordResetEmail(String email);
+
+  /// Sets [newPassword] for [email] after checking the [code] from the
+  /// reset email, and signs the account in. Fails with `invalidCode` or
+  /// `weakPassword`.
+  Future<Result<AppUser>> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  });
 
   /// Changes the password after checking [currentPassword].
   Future<Result<void>> changePassword({

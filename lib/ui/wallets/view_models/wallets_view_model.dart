@@ -1,14 +1,17 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/category/category_repository.dart';
+import '../../../data/repositories/settings/settings_repository.dart';
 import '../../../data/repositories/transaction/transaction_repository.dart';
 import '../../../data/repositories/wallet/wallet_repository.dart';
+import '../../../domain/models/pay_cycle.dart';
 import '../../../domain/models/transaction.dart';
 import '../../../domain/models/transaction_category.dart';
 import '../../../domain/models/transaction_draft.dart';
 import '../../../domain/models/transfer.dart';
 import '../../../domain/models/wallet.dart';
 import '../../../domain/models/wallet_balances.dart';
+import '../../../domain/models/wallet_spending.dart';
 import '../../../utils/command.dart';
 import '../../../utils/currency.dart';
 import '../../../utils/result.dart';
@@ -33,19 +36,22 @@ typedef TransferInput = ({
 /// A transfer with its wallets' names, for the list.
 typedef TransferEntry = ({Transfer transfer, String from, String to});
 
-/// State for the Wallets page: each wallet's balance, the total, recent
-/// transfers, and adding wallets and moving money between them. Reloads
-/// when wallets or transactions change.
+/// State for the Wallets page: each wallet's balance and what was spent
+/// from it this pay cycle (charges too), the total, recent transfers, and
+/// adding wallets and moving money between them. Reloads when wallets,
+/// transactions or the payday change.
 class WalletsViewModel extends ChangeNotifier {
   WalletsViewModel({
     required this._walletRepository,
     required this._transactionRepository,
     required this._categoryRepository,
+    this._settingsRepository,
     DateTime Function()? clock,
     this.recentTransferLimit = 6,
   }) : _clock = clock ?? DateTime.now {
     _walletRepository.addListener(_onDataChanged);
     _transactionRepository.addListener(_onDataChanged);
+    _settingsRepository?.addListener(_onDataChanged);
     load = Command0<void>(_load)..execute();
     saveWallet = Command1<void, WalletInput>(_saveWallet);
     transfer = Command1<void, TransferInput>(_transfer);
@@ -54,6 +60,9 @@ class WalletsViewModel extends ChangeNotifier {
   final WalletRepository _walletRepository;
   final TransactionRepository _transactionRepository;
   final CategoryRepository _categoryRepository;
+
+  /// For the payday the spending runs from; calendar months without it.
+  final SettingsRepository? _settingsRepository;
   final DateTime Function() _clock;
 
   /// How many transfers the page lists.
@@ -68,6 +77,7 @@ class WalletsViewModel extends ChangeNotifier {
 
   List<WalletBalance> _balances = const [];
   List<TransferEntry> _transfers = const [];
+  Map<String, WalletSpending> _spending = const {};
   TransactionCategory? _feesCategory;
   bool _loaded = false;
   bool _disposed = false;
@@ -77,6 +87,26 @@ class WalletsViewModel extends ChangeNotifier {
   double get total => WalletBalance.total(_balances);
 
   List<Wallet> get wallets => [for (final b in _balances) b.wallet];
+
+  /// The pay cycle the spending covers (today's).
+  PayCycle get cycle =>
+      PayCycle.containing(_clock(), _settingsRepository?.payday ?? 1);
+
+  /// What went out of [walletId] this cycle.
+  WalletSpending spendingOf(String walletId) =>
+      _spending[walletId] ?? WalletSpending.none;
+
+  /// Spent from all wallets this cycle.
+  double get cycleSpent => _spending.values.fold(0, (sum, s) => sum + s.spent);
+
+  /// Spent on charges from all wallets this cycle.
+  double get cycleFees => _spending.values.fold(0, (sum, s) => sum + s.fees);
+
+  /// [walletId]'s part of [cycleSpent], 0 to 1.
+  double shareOf(String walletId) {
+    final total = cycleSpent;
+    return total <= 0 ? 0 : spendingOf(walletId).spent / total;
+  }
 
   /// The most recent transfers, newest first.
   List<TransferEntry> get recentTransfers => _transfers;
@@ -141,6 +171,13 @@ class WalletsViewModel extends ChangeNotifier {
         _feesCategory = categories
             .where((c) => c.id == feesCategoryId)
             .firstOrNull;
+        final cycle = this.cycle;
+        _spending = WalletSpending.compute(
+          transactions,
+          start: cycle.start,
+          end: cycle.end,
+          feesCategoryName: _feesCategory?.name,
+        );
         _loaded = true;
         _notify();
         return const Result.ok(null);
@@ -224,6 +261,7 @@ class WalletsViewModel extends ChangeNotifier {
     _disposed = true;
     _walletRepository.removeListener(_onDataChanged);
     _transactionRepository.removeListener(_onDataChanged);
+    _settingsRepository?.removeListener(_onDataChanged);
     load.dispose();
     saveWallet.dispose();
     transfer.dispose();

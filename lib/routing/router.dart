@@ -14,7 +14,9 @@ import '../ui/auth/view_models/login_view_model.dart';
 import '../ui/auth/view_models/sign_up_view_model.dart';
 import '../ui/auth/widgets/login_screen.dart';
 import '../ui/auth/widgets/sign_up_screen.dart';
+import '../ui/auth/view_models/reset_password_view_model.dart';
 import '../ui/auth/view_models/verify_email_view_model.dart';
+import '../ui/auth/widgets/reset_password_screen.dart';
 import '../ui/auth/widgets/verify_email_screen.dart';
 import '../ui/budgets/view_models/budgets_view_model.dart';
 import '../ui/budgets/widgets/budgets_screen.dart';
@@ -131,6 +133,23 @@ GoRouter router(AuthRepository authRepository) {
           ),
         ),
       ),
+      GoRoute(
+        path: Routes.resetPassword,
+        pageBuilder: (context, state) => _fadePage(
+          state,
+          ChangeNotifierProvider(
+            create: (context) => ResetPasswordViewModel(
+              authRepository: context.read(),
+              email: state.uri.queryParameters[Routes.emailParam] ?? '',
+            ),
+            child: Builder(
+              builder: (context) => ResetPasswordScreen(
+                viewModel: context.read<ResetPasswordViewModel>(),
+              ),
+            ),
+          ),
+        ),
+      ),
       _shell(),
       GoRoute(
         path: Routes.add,
@@ -203,8 +222,10 @@ GoRouter router(AuthRepository authRepository) {
         path: Routes.recurring,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => ChangeNotifierProvider(
-          create: (context) =>
-              RecurringViewModel(transactionRepository: context.read()),
+          create: (context) => RecurringViewModel(
+            transactionRepository: context.read(),
+            billRepository: context.read(),
+          ),
           child: Builder(
             builder: (context) =>
                 RecurringScreen(viewModel: context.read<RecurringViewModel>()),
@@ -343,6 +364,7 @@ GoRouter router(AuthRepository authRepository) {
             walletRepository: context.read(),
             transactionRepository: context.read(),
             categoryRepository: context.read(),
+            settingsRepository: context.read(),
           ),
           child: Builder(
             builder: (context) =>
@@ -525,8 +547,10 @@ StatefulShellRoute _shell() => StatefulShellRoute(
         GoRoute(
           path: Routes.reports,
           builder: (context, state) => ChangeNotifierProvider(
-            create: (context) =>
-                ReportsViewModel(transactionRepository: context.read()),
+            create: (context) => ReportsViewModel(
+              transactionRepository: context.read(),
+              billRepository: context.read(),
+            ),
             child: Builder(
               builder: (context) =>
                   ReportsScreen(viewModel: context.read<ReportsViewModel>()),

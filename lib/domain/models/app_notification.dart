@@ -1,4 +1,5 @@
 import 'bill.dart';
+import 'bill_match.dart';
 import 'budget.dart';
 import 'detected_payment.dart';
 import 'recurring_payment.dart';
@@ -101,15 +102,14 @@ abstract final class SpendingNotifications {
     List<Bill> bills = const [],
   }) {
     // A regular payment the user tracks as a bill shows as the bill.
-    final billNames = {for (final b in bills) b.name.trim().toLowerCase()};
     final found = <AppNotification>[
       if (budgetAlerts)
         ..._budgets(budgets, transactions, cycleStart, cycleEnd, alertAt),
       ..._payments(
-        RecurringPayments.detect(
-          transactions,
-          now,
-        ).where((p) => !billNames.contains(p.title.trim().toLowerCase())),
+        BillMatch.withoutBills(
+          RecurringPayments.detect(transactions, now),
+          bills,
+        ),
       ),
       ..._bills(bills, now),
       ?_review(toReview),

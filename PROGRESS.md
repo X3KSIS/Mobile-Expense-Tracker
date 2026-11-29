@@ -72,7 +72,7 @@ The 28 to 29 Nov sessions redesigned every main screen and added several feature
 ### Open issues
 
 1. ~~Transactions may not reach the phone's database file.~~ Closed 29 Nov: the force-close check passed (an expense added, the app swiped away and reopened, the expense still there).
-2. **Password reset** opens "localhost": needs custom SMTP plus code-based reset.
+2. **Password reset** opens "localhost": fixed in the app (code-based reset, Session 14). Brevo SMTP set up 29 Nov (sender paulmubanga6@gmail.com, Brevo IP blocking for SMTP keys turned off so Supabase can send) and both code templates pasted; codes are 8 digits. Password reset by code confirmed working on the phone (a first key failed with Brevo "535 Authentication failed"; a freshly generated key fixed it).
 3. **Username sign-in rate limit:** Supabase's per-IP sign-in limit sees the Edge Function's address, so it's shared by all username sign-ins. Fine at this scale.
 4. **Re-running `flutter_native_splash`** may reset the AppCompat launch themes the app lock needs on Android 8 and below. Check `android/app/src/main/res/values*/styles.xml` afterwards.
 
@@ -90,9 +90,6 @@ The 28 to 29 Nov sessions redesigned every main screen and added several feature
 2. **Paying a bill from Add transaction:** check on the phone (see Session 14).
 3. **Next features to consider:**
    - **Receipts:** attach a photo to a transaction (Supabase Storage; `image_picker` already in). Needs a migration and a Storage bucket.
-   - **Custom SMTP** in Supabase, then code-based email confirmation (`{{ .Token }}`; the code screen is ready) and code-based password reset.
-   - **Bills polish:** show bills on the Regular payments page (linking payments to bills is done).
-   - **Wallets screen redesign:** the last main screen not yet reworked.
 4. **Later:** personal inflation with the price tracker, grocery lists. Direct MoMo and bank APIs wait for the institutions (the seam is ready).
 
 ## Session 14: 29 Nov 2026
@@ -103,6 +100,9 @@ The 28 to 29 Nov sessions redesigned every main screen and added several feature
 - **Connection mark on Home:** a `StatusMark` after the name (online: success circle; offline: danger octagon; online but rejected: warning triangle), with tooltip and spoken label, hidden when signed out. `ConnectivityService` (`connectivity_plus`, approved list) feeds `SyncRepositoryDrift(network:)`: losing the network shows offline at once, and getting it back syncs straight away. Preferences → Home → Show connection status (`show_connection_status`, Drift schema 10, migration 10).
 - **Reports:** the trend chart measured its value label with a fixed 20px, 1px short in the real font, so a selected tallest month overflowed; it now measures the label (`TextPainter` with the merged default style and text scaler). The money card says "Nothing recorded in Oct" for an empty previous month and "ZMW 0.00 in Oct" when only that figure was zero.
 - **Paying a bill from Add transaction:** `BillMatch.find` (`domain/models/bill_match.dart`) matches a new expense to a bill that is overdue or due within 7 days of its date, when a significant word of the bill name (3+ letters, not a filler like "bill") is in the title (spaces and punctuation ignored); most shared words, then soonest due, wins. The Add screen shows "Pays your DStv Compact bill · Due 3 Dec. Next due 3 Jan" with a switch (on by default) under the title; saving moves the bill on and the snackbar says when it is next due. A matched bill also brings its category unless the user picked one (by hand, a Recent shortcut or the opening category). Never offered for income or when editing.
+- **Bills on Regular payments:** "Your bills" (soonest due first, tap opens Bills) sits under the total, and their monthly cost counts in "Goes out every month"; spotted sections say "Found in your spending" and spotted bills are "Other bills". Reports' Regular payments shows a "Your bills" line (count, next due, monthly cost) above the spotted ones. `BillMatch.covers`/`withoutBills` (same word rule as linking) keeps a payment the user tracks as a bill from counting twice, now used by Regular payments, Reports, Notifications and the Bills page's "Spotted in your spending" (they compared exact names before).
+- **Wallets redesign:** the hero adds "Spent this month/since payday" and "On charges" (Fees & charges from all wallets) under the total; Move money sits under the hero (with a hint when there's only one wallet); each wallet shows its balance, what was spent from it this pay cycle with its share as a bar, and a danger mark below zero ("an income or transfer may be missing"). `WalletSpending.compute` (`domain/models/wallet_spending.dart`); `WalletsViewModel` takes the settings for the payday.
+- **Code-based password reset:** "Forgot password?" sends a code and opens `/reset-password` (code, new password, confirm, resend after 60s); `AuthRepository.resetPassword` verifies the recovery code and sets the password, signing in. Email templates with `{{ .Token }}` in `supabase/templates/`; Brevo SMTP steps in `supabase/README.md`. The confirm-email screen no longer mentions a link.
 - **Tests:** widget tests that measure layout now load Plus Jakarta Sans (the default test font hid the chart overflow). The sample transactions no longer swap order between midnight and 3 am.
 
 ## Session 13: 29 Nov 2026

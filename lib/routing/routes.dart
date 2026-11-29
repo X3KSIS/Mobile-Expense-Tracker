@@ -4,6 +4,7 @@ abstract final class Routes {
   static const String login = '/login';
   static const String signUp = '/signup';
   static const String verifyEmail = '/verify-email';
+  static const String resetPassword = '/reset-password';
   static const String home = '/home';
   static const String activity = '/activity';
   static const String budgets = '/budgets';
@@ -74,6 +75,15 @@ abstract final class Routes {
   static String verifyEmailFor(String email) =>
       Uri(path: verifyEmail, queryParameters: {emailParam: email}).toString();
 
+  /// [resetPassword] for the account [email].
+  static String resetPasswordFor(String email) =>
+      Uri(path: resetPassword, queryParameters: {emailParam: email}).toString();
+
   /// Routes a signed-out user may visit.
-  static const Set<String> signedOut = {login, signUp, verifyEmail};
+  static const Set<String> signedOut = {
+    login,
+    signUp,
+    verifyEmail,
+    resetPassword,
+  };
 }

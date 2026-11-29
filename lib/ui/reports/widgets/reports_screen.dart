@@ -133,6 +133,8 @@ class ReportsScreen extends StatelessWidget {
         child: RegularPaymentsSummary(
           payments: viewModel.recurring,
           now: viewModel.now,
+          bills: viewModel.bills,
+          billsMonthlyTotal: viewModel.billsMonthlyTotal,
         ),
       ),
       const SizedBox(height: Dimens.sectionGap + 4),

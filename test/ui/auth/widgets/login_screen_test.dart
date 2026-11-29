@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_expensetracker/data/repositories/auth/auth_repository_local_fake.dart';
 import 'package:flutter_expensetracker/ui/auth/view_models/login_view_model.dart';
+import 'package:flutter_expensetracker/routing/routes.dart';
 import 'package:flutter_expensetracker/ui/auth/widgets/login_screen.dart';
 import 'package:flutter_expensetracker/ui/core/themes/theme.dart';
 import 'package:flutter_expensetracker/ui/core/ui/labeled_text_field.dart';
@@ -65,17 +67,39 @@ void main() {
       expect(find.byTooltip('Hide password'), findsOneWidget);
     });
 
-    testWidgets('forgot password confirms with a snackbar', (tester) async {
-      await pumpLogin(tester);
+    testWidgets('forgot password opens the code screen for the email', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      auth = instantAuthRepository();
+      final viewModel = LoginViewModel(authRepository: auth);
+      addTearDown(viewModel.dispose);
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, _) => LoginScreen(viewModel: viewModel),
+          ),
+          GoRoute(
+            path: Routes.resetPassword,
+            builder: (_, state) => Text(
+              'reset for ${state.uri.queryParameters[Routes.emailParam]}',
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.light, routerConfig: router),
+      );
 
       await tester.enterText(field('Email or username'), 'mwila@example.com');
       await tester.tap(find.text('Forgot password?'));
       await tester.pumpAndSettle();
 
-      expect(
-        find.text("We've sent a password reset link to mwila@example.com."),
-        findsOneWidget,
-      );
+      expect(find.text('reset for mwila@example.com'), findsOneWidget);
     });
   });
 }

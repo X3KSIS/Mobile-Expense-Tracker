@@ -65,4 +65,28 @@ void main() {
     );
     expect(BillMatch.find(title: 'DStv', date: today, bills: both), basic);
   });
+
+  test('a bill covers payments with its name or one of its words', () {
+    expect(BillMatch.covers(bills, 'DStv Compact'), isTrue);
+    expect(BillMatch.covers(bills, 'DSTV'), isTrue);
+    expect(BillMatch.covers(bills, 'Rent'), isTrue, reason: 'any due date');
+    expect(BillMatch.covers(bills, 'Shoprite'), isFalse);
+    expect(BillMatch.covers(const [], 'DStv'), isFalse);
+  });
+
+  test('bills add up to a monthly cost by how often they come', () {
+    Bill every(BillCadence cadence, double amount) => bill(
+      'x',
+      'X',
+      DateTime(2026, 12, 1),
+    ).copyWith(cadence: cadence, amount: amount);
+    expect(
+      BillMatch.monthlyTotal([
+        every(BillCadence.monthly, 450),
+        every(BillCadence.weekly, 120),
+        every(BillCadence.yearly, 2400),
+      ]),
+      closeTo(450 + 120 * 52 / 12 + 200, 0.001),
+    );
+  });
 }

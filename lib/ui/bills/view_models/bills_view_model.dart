@@ -5,6 +5,7 @@ import '../../../data/repositories/category/category_repository.dart';
 import '../../../data/repositories/transaction/transaction_repository.dart';
 import '../../../data/repositories/wallet/wallet_repository.dart';
 import '../../../domain/models/bill.dart';
+import '../../../domain/models/bill_match.dart';
 import '../../../domain/models/recurring_payment.dart';
 import '../../../domain/models/transaction.dart';
 import '../../../domain/models/transaction_category.dart';
@@ -105,7 +106,7 @@ class BillsViewModel extends ChangeNotifier {
   double get overdueTotal => overdue.fold(0, (sum, b) => sum + b.amount);
 
   /// What the bills cost in an average month.
-  double get monthlyTotal => _bills.fold(0, (sum, b) => sum + b.monthlyCost);
+  double get monthlyTotal => BillMatch.monthlyTotal(_bills);
 
   /// Expense categories for the form.
   List<TransactionCategory> get categories => _categories;
@@ -115,13 +116,13 @@ class BillsViewModel extends ChangeNotifier {
   /// Subscriptions and bills found in the spending (fixed amounts, weekly
   /// or monthly) that aren't bills here yet, as forms to start from.
   List<BillDraft> get suggestions {
-    final names = {for (final b in _bills) b.name.trim().toLowerCase()};
     final today = DateTime(now.year, now.month, now.day);
     return [
-      for (final p in RecurringPayments.detect(_transactions, now))
-        if (p.kind != RecurringKind.regular &&
-            p.cadence != Cadence.fortnightly &&
-            !names.contains(p.title.trim().toLowerCase()))
+      for (final p in BillMatch.withoutBills(
+        RecurringPayments.detect(_transactions, now),
+        _bills,
+      ))
+        if (p.kind != RecurringKind.regular && p.cadence != Cadence.fortnightly)
           _draftFrom(p, today),
     ];
   }

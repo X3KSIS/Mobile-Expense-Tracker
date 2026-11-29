@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/transaction/transaction_repository.dart';
+import '../../../data/repositories/bill/bill_repository.dart';
+import '../../../domain/models/bill.dart';
+import '../../../domain/models/bill_match.dart';
 import '../../../domain/models/recurring_payment.dart';
 import '../../../domain/models/spending_insight.dart';
 import '../../../domain/models/transaction.dart';
@@ -57,15 +60,21 @@ class DaySpend {
 class ReportsViewModel extends ChangeNotifier {
   ReportsViewModel({
     required this._transactionRepository,
+    this._billRepository,
     DateTime Function()? clock,
     this.trendLength = 6,
   }) : _clock = clock ?? DateTime.now {
     _month = monthOf(_clock());
     _transactionRepository.addListener(_onTransactionsChanged);
+    _billRepository?.addListener(_onTransactionsChanged);
     load = Command0<void>(_load)..execute();
   }
 
   final TransactionRepository _transactionRepository;
+
+  /// The user's bills, counted with the regular payments; none without.
+  final BillRepository? _billRepository;
+  List<Bill> _bills = const [];
   final DateTime Function() _clock;
 
   /// Months shown in the trend chart, ending with the current month.
@@ -91,13 +100,21 @@ class ReportsViewModel extends ChangeNotifier {
   /// Today, for due dates.
   DateTime get now => _clock();
 
-  /// Repeat payments as of today (not tied to the selected month),
-  /// largest monthly cost first.
+  /// Repeat payments found in the spending as of today (not tied to the
+  /// selected month), largest monthly cost first, without those the
+  /// user's [bills] already stand for.
   List<RecurringPayment> get recurring =>
-      RecurringPayments.detect(_all, _clock());
+      BillMatch.withoutBills(RecurringPayments.detect(_all, _clock()), _bills);
 
-  /// What [recurring] costs in an average month.
-  double get recurringMonthlyTotal => RecurringPayments.monthlyTotal(recurring);
+  /// The bills the user set up.
+  List<Bill> get bills => _bills;
+
+  /// What [bills] cost in an average month.
+  double get billsMonthlyTotal => BillMatch.monthlyTotal(_bills);
+
+  /// What [recurring] and [bills] cost in an average month.
+  double get recurringMonthlyTotal =>
+      RecurringPayments.monthlyTotal(recurring) + billsMonthlyTotal;
 
   /// Spending habits for the selected month, most worth acting on first.
   List<SpendingInsight> get insights => SpendingInsights.compute(
@@ -246,7 +263,11 @@ class ReportsViewModel extends ChangeNotifier {
   }
 
   Future<Result<void>> _load() async {
-    final result = await _transactionRepository.getTransactions();
+    final (result, bills) = await (
+      _transactionRepository.getTransactions(),
+      _billRepository?.getBills() ?? Future.value(const Result.ok(<Bill>[])),
+    ).wait;
+    if (bills case Ok(:final value)) _bills = value;
     switch (result) {
       case Ok(:final value):
         _all = value;
@@ -267,6 +288,7 @@ class ReportsViewModel extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _transactionRepository.removeListener(_onTransactionsChanged);
+    _billRepository?.removeListener(_onTransactionsChanged);
     load.dispose();
     super.dispose();
   }

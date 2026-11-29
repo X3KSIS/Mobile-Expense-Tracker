@@ -140,6 +140,27 @@ class AuthRepositorySupabase extends AuthRepository {
       _call(() => _auth.resetPasswordForEmail(email.trim()));
 
   @override
+  Future<Result<AppUser>> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) => _call(() async {
+    // The code signs in for recovery; the new password is set on that
+    // session.
+    final response = await _auth.verifyOTP(
+      type: sb.OtpType.recovery,
+      email: email.trim(),
+      token: code.trim(),
+    );
+    final user = response.user;
+    if (user == null || response.session == null) {
+      throw const AuthException(AuthErrorCode.invalidCode);
+    }
+    await _auth.updateUser(sb.UserAttributes(password: newPassword));
+    return _open(user);
+  });
+
+  @override
   Future<Result<AppUser>> updateProfile({
     required String name,
     required String phone,

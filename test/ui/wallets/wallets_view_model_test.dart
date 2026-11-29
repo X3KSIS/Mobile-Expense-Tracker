@@ -1,3 +1,4 @@
+import 'package:flutter_expensetracker/data/repositories/settings/settings_repository_local_fake.dart';
 import 'package:flutter_expensetracker/domain/models/wallet.dart';
 import 'package:flutter_expensetracker/ui/wallets/view_models/wallets_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -87,6 +88,59 @@ void main() {
       await vm.load.execute();
 
       expect(balanceOf(vm, 'Airtel Money'), 1200);
+    });
+
+    test('shows what went out of each wallet this cycle', () async {
+      final vm = build();
+      await vm.load.execute();
+
+      // The sample month spends 7,680 across the wallets.
+      expect(vm.cycle.isCalendarMonth, isTrue);
+      expect(vm.cycleSpent, 7680);
+      final shares = vm.wallets.map((w) => vm.shareOf(w.id));
+      expect(shares.fold<double>(0, (a, b) => a + b), closeTo(1, 0.0001));
+      final payments = vm.wallets.fold<int>(
+        0,
+        (sum, w) => sum + vm.spendingOf(w.id).payments,
+      );
+      expect(payments, 8);
+    });
+
+    test(
+      'a transfer charge counts as charges from the sending wallet',
+      () async {
+        final vm = build();
+        await vm.load.execute();
+        final zanaco = vm.wallets.firstWhere((w) => w.name == 'Zanaco').id;
+        final momo = vm.wallets.firstWhere((w) => w.name == 'MTN MoMo').id;
+        expect(vm.cycleFees, 0);
+
+        await vm.transfer.execute((
+          fromWalletId: zanaco,
+          toWalletId: momo,
+          amount: '300',
+          fee: '12.50',
+          note: '',
+        ));
+        await vm.load.execute();
+
+        expect(vm.cycleFees, 12.5);
+        expect(vm.spendingOf(zanaco).fees, 12.5);
+      },
+    );
+
+    test('runs from payday when one is set', () async {
+      final vm = WalletsViewModel(
+        walletRepository: instantWalletRepository(now: now),
+        transactionRepository: instantTransactionRepository(now: now),
+        categoryRepository: instantCategoryRepository(),
+        settingsRepository: SettingsRepositoryLocalFake(payday: 20),
+        clock: () => now,
+      );
+      addTearDown(vm.dispose);
+      await vm.load.execute();
+      expect(vm.cycle.start, DateTime(2026, 11, 20));
+      expect(vm.cycle.isCalendarMonth, isFalse);
     });
 
     test('validates the forms', () {

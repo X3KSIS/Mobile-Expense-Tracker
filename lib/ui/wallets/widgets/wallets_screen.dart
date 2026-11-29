@@ -15,8 +15,9 @@ import 'wallet_list.dart';
 import 'wallet_sheet.dart';
 import 'wallets_total_card.dart';
 
-/// Every wallet (cash, mobile money, bank) with its balance, the total,
-/// moving money between them, and recent transfers.
+/// Every wallet (cash, mobile money, bank): the total and what went out
+/// this pay cycle (charges too), moving money, each wallet's balance and
+/// spending, and recent transfers.
 class WalletsScreen extends StatelessWidget {
   const WalletsScreen({super.key, required this.viewModel});
 
@@ -77,6 +78,8 @@ class WalletsScreen extends StatelessWidget {
         onAction: viewModel.load.execute,
       );
     }
+    final calendarMonth = viewModel.cycle.isCalendarMonth;
+    final period = calendarMonth ? 'this month' : 'since payday';
     return Column(
       key: const ValueKey('content'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -84,25 +87,70 @@ class WalletsScreen extends StatelessWidget {
         WalletsTotalCard(
           total: viewModel.total,
           count: viewModel.balances.length,
+          spent: viewModel.cycleSpent,
+          fees: viewModel.cycleFees,
+          calendarMonth: calendarMonth,
         ),
-        const SizedBox(height: Dimens.sectionGap),
-        WalletList(
-          balances: viewModel.balances,
-          onWalletTap: (wallet) =>
-              showWalletSheet(context, viewModel: viewModel, wallet: wallet),
-        ),
-        const SizedBox(height: Dimens.sectionGap),
+        const SizedBox(height: Dimens.gapL),
         PrimaryButton(
           label: 'Move money',
           onPressed: viewModel.canTransfer
               ? () => showTransferSheet(context, viewModel: viewModel)
               : null,
         ),
+        if (!viewModel.canTransfer) ...[
+          const SizedBox(height: Dimens.gapS),
+          Text(
+            'Add a second wallet to move money between them.',
+            style: context.text.caption,
+            textAlign: TextAlign.center,
+          ),
+        ],
         const SizedBox(height: Dimens.sectionGap + Dimens.gapS),
-        Text('Recent transfers', style: context.text.sectionTitle),
-        const SizedBox(height: Dimens.gapM),
+        _Heading(
+          title: 'Your wallets',
+          subtitle: 'What each holds and what went out of it $period',
+        ),
+        WalletList(
+          balances: viewModel.balances,
+          spendingOf: viewModel.spendingOf,
+          shareOf: viewModel.shareOf,
+          period: period,
+          onWalletTap: (wallet) =>
+              showWalletSheet(context, viewModel: viewModel, wallet: wallet),
+        ),
+        const SizedBox(height: Dimens.sectionGap + Dimens.gapS),
+        const _Heading(
+          title: 'Recent transfers',
+          subtitle: 'Cash withdrawals, top-ups and money moved between wallets',
+        ),
         TransferList(entries: viewModel.recentTransfers),
       ],
+    );
+  }
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading({required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Dimens.gapM),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(title, style: context.text.sectionTitle),
+          ),
+          const SizedBox(height: 2),
+          Text(subtitle, style: context.text.caption),
+        ],
+      ),
     );
   }
 }

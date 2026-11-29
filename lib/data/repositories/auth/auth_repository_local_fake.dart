@@ -206,6 +206,23 @@ class AuthRepositoryLocalFake extends AuthRepository {
     return const Result.ok(null);
   }
 
+  /// Accepts [validCode] for a known account and sets the password.
+  @override
+  Future<Result<AppUser>> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    await Future<void>.delayed(delay);
+    final account = _accounts[_normalise(email)];
+    if (code.trim() != validCode || account == null) {
+      return const Result.error(AuthException(AuthErrorCode.invalidCode));
+    }
+    currentPassword = newPassword;
+    _setUser(account);
+    return Result.ok(account);
+  }
+
   @override
   Future<Result<AppUser>> updateProfile({
     required String name,
