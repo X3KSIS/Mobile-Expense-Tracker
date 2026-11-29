@@ -1,4 +1,5 @@
 import '../../../domain/models/bill.dart';
+import '../../../domain/models/grocery.dart';
 
 import 'dart:convert';
 
@@ -225,6 +226,63 @@ extension BillToRow on Bill {
         cadence: cadence.name,
         nextDue: nextDue,
         anchorDay: anchorDay,
+        modifiedAt: modifiedAt,
+        dirty: const Value(true),
+      );
+}
+
+extension GroceryItemRowMapping on GroceryItemRow {
+  GroceryItem toDomain() => GroceryItem(
+    id: id,
+    name: name,
+    quantity: quantity,
+    unit: unit,
+    checked: checked,
+    price: price,
+    addedAt: addedAt,
+  );
+}
+
+extension GroceryItemToRow on GroceryItem {
+  GroceryItemsCompanion toCompanion({required DateTime modifiedAt}) =>
+      GroceryItemsCompanion.insert(
+        id: id,
+        name: name,
+        quantity: Value(quantity),
+        unit: Value(unit),
+        checked: Value(checked),
+        price: Value(price),
+        addedAt: addedAt,
+        modifiedAt: modifiedAt,
+        dirty: const Value(true),
+      );
+}
+
+extension PriceRecordRowMapping on PriceRecordRow {
+  PriceRecord toDomain() => PriceRecord(
+    id: id,
+    itemName: itemName,
+    shop: shop,
+    price: price,
+    quantity: quantity,
+    unit: unit,
+    date: recordedAt,
+    transactionId: transactionId,
+  );
+}
+
+extension PriceRecordToRow on PriceRecord {
+  PriceRecordsCompanion toCompanion({required DateTime modifiedAt}) =>
+      PriceRecordsCompanion.insert(
+        id: id,
+        itemName: itemName,
+        itemKey: key,
+        shop: shop,
+        price: price,
+        quantity: Value(quantity),
+        unit: Value(unit),
+        recordedAt: date,
+        transactionId: Value(transactionId),
         modifiedAt: modifiedAt,
         dirty: const Value(true),
       );

@@ -15,6 +15,8 @@ import '../data/repositories/budget/budget_repository_drift.dart';
 import '../data/repositories/category/category_repository.dart';
 import '../data/repositories/category/category_repository_drift.dart';
 import '../data/repositories/detected_payment/detected_payment_repository.dart';
+import '../data/repositories/grocery/grocery_repository.dart';
+import '../data/repositories/grocery/grocery_repository_drift.dart';
 import '../data/repositories/detected_payment/detected_payment_repository_notifications.dart';
 import '../data/repositories/reminder/reminder_repository.dart';
 import '../data/repositories/reminder/reminder_repository_local.dart';
@@ -84,6 +86,9 @@ Future<List<SingleChildWidget>> createProviders(SupabaseConfig config) async {
     ChangeNotifierProvider<AppLockRepository>.value(value: appLock),
     ChangeNotifierProvider<TransactionRepository>.value(value: transactions),
     ChangeNotifierProvider<BillRepository>.value(value: bills),
+    ChangeNotifierProvider<GroceryRepository>(
+      create: (_) => GroceryRepositoryDrift(db),
+    ),
     Provider<ReminderRepository>(
       create: (_) => reminders,
       dispose: (_, r) => r.dispose(),

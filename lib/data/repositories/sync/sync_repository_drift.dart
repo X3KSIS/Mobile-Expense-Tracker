@@ -56,6 +56,16 @@ class SyncRepositoryDrift extends SyncRepository {
         BudgetRow.fromJson,
       ),
       _SyncTable<$BillsTable, BillRow>(_db.bills, 'bills', BillRow.fromJson),
+      _SyncTable<$GroceryItemsTable, GroceryItemRow>(
+        _db.groceryItems,
+        'grocery_items',
+        GroceryItemRow.fromJson,
+      ),
+      _SyncTable<$PriceRecordsTable, PriceRecordRow>(
+        _db.priceRecords,
+        'price_records',
+        PriceRecordRow.fromJson,
+      ),
       _SyncTable<$DetectedPaymentsTable, DetectedPaymentRow>(
         _db.detectedPayments,
         'detected_payments',

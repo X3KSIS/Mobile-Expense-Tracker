@@ -1,3 +1,5 @@
+import 'package:flutter_expensetracker/data/repositories/grocery/grocery_repository.dart';
+import 'package:flutter_expensetracker/data/repositories/grocery/grocery_repository_local_fake.dart';
 import 'package:flutter_expensetracker/data/repositories/account_link/account_link_repository.dart';
 import 'package:flutter_expensetracker/data/repositories/account_link/account_link_repository_api.dart';
 import 'package:flutter_expensetracker/data/repositories/app_lock/app_lock_repository.dart';
@@ -78,6 +80,9 @@ List<SingleChildWidget> instantAppProviders({bool signedIn = false}) => [
   ),
   ChangeNotifierProvider<BillRepository>(
     create: (_) => BillRepositoryLocalFake(),
+  ),
+  ChangeNotifierProvider<GroceryRepository>(
+    create: (_) => GroceryRepositoryLocalFake(),
   ),
   Provider<ReminderRepository>(
     create: (_) => ReminderRepositoryLocalFake(),

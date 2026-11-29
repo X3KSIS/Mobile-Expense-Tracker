@@ -111,6 +111,46 @@ class Bills extends Table with SyncColumns {
   Set<Column> get primaryKey => {id};
 }
 
+/// The shopping list.
+@DataClassName('GroceryItemRow')
+class GroceryItems extends Table with SyncColumns {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  RealColumn get quantity => real().withDefault(const Constant(1))();
+
+  /// e.g. "kg", "L"; null for a count.
+  TextColumn get unit => text().nullable()();
+  BoolColumn get checked => boolean().withDefault(const Constant(false))();
+
+  /// Paid for the whole line, once known.
+  RealColumn get price => real().nullable()();
+  DateTimeColumn get addedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// What an item cost at a shop on a day, for the price tracker.
+@DataClassName('PriceRecordRow')
+class PriceRecords extends Table with SyncColumns {
+  TextColumn get id => text()();
+  TextColumn get itemName => text()();
+
+  /// [itemName] lowercased, for grouping the same item.
+  TextColumn get itemKey => text()();
+  TextColumn get shop => text()();
+  RealColumn get price => real()();
+  RealColumn get quantity => real().withDefault(const Constant(1))();
+  TextColumn get unit => text().nullable()();
+  DateTimeColumn get recordedAt => dateTime()();
+
+  /// The shopping trip's expense, when known.
+  TextColumn get transactionId => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @DataClassName('DetectedPaymentRow')
 class DetectedPayments extends Table with SyncColumns {
   TextColumn get id => text()();
@@ -243,6 +283,8 @@ class SyncCursors extends Table {
     Transactions,
     Budgets,
     Bills,
+    GroceryItems,
+    PriceRecords,
     DetectedPayments,
     AccountLinks,
     Profiles,
@@ -254,7 +296,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'expense_tracker'));
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -296,6 +338,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 10) {
         await m.addColumn(profiles, profiles.showConnectionStatus);
       }
+      if (from < 11) {
+        await m.createTable(groceryItems);
+        await m.createTable(priceRecords);
+      }
     },
   );
 
@@ -312,6 +358,8 @@ class AppDatabase extends _$AppDatabase {
     transactions,
     budgets,
     bills,
+    groceryItems,
+    priceRecords,
     detectedPayments,
     accountLinks,
   ];

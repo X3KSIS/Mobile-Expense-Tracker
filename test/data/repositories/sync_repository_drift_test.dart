@@ -7,6 +7,7 @@ import 'package:flutter_expensetracker/data/repositories/bill/bill_repository_dr
 import 'package:flutter_expensetracker/data/repositories/budget/budget_repository_drift.dart';
 import 'package:flutter_expensetracker/data/repositories/category/default_categories.dart';
 import 'package:flutter_expensetracker/data/repositories/detected_payment/detected_payment_repository_notifications.dart';
+import 'package:flutter_expensetracker/data/repositories/grocery/grocery_repository_drift.dart';
 import 'package:flutter_expensetracker/data/repositories/settings/settings_repository_drift.dart';
 import 'package:flutter_expensetracker/data/repositories/sync/sync_repository.dart';
 import 'package:flutter_expensetracker/data/repositories/sync/sync_repository_drift.dart';
@@ -16,6 +17,7 @@ import 'package:flutter_expensetracker/data/services/notification_listener_clien
 import 'package:flutter_expensetracker/data/services/privacy_screen_service.dart';
 import 'package:flutter_expensetracker/domain/models/bill.dart';
 import 'package:flutter_expensetracker/domain/models/budget.dart';
+import 'package:flutter_expensetracker/domain/models/grocery.dart';
 import 'package:flutter_expensetracker/domain/models/money_message.dart';
 import 'package:flutter_expensetracker/domain/models/transaction.dart';
 import 'package:flutter_expensetracker/domain/models/transaction_draft.dart';
@@ -283,6 +285,57 @@ void main() {
     remote.missingTables.clear();
     expect(await phone.sync.sync(), isA<Ok<void>>());
     expect(phone.sync.status, SyncStatus.idle);
+  });
+
+  test('the shopping list and prices reach another device', () async {
+    final phoneGroceries = GroceryRepositoryDrift(
+      phone.db,
+      clock: () => clock.now,
+    );
+    final tabletGroceries = GroceryRepositoryDrift(
+      tablet.db,
+      clock: () => clock.now,
+    );
+    addTearDown(phoneGroceries.dispose);
+    addTearDown(tabletGroceries.dispose);
+    final bread = (await phoneGroceries.saveItem(
+      GroceryItem(id: '', name: 'Bread', addedAt: clock.now),
+    ) as Ok<GroceryItem>).value;
+    await phoneGroceries.addPriceRecords([
+      PriceRecord(
+        id: '',
+        itemName: 'Cooking oil',
+        shop: 'Shoprite',
+        price: 189,
+        quantity: 2,
+        unit: 'L',
+        date: clock.now,
+      ),
+    ]);
+    await phone.sync.sync();
+    await tablet.sync.sync();
+
+    final items =
+        (await tabletGroceries.getItems() as Ok<List<GroceryItem>>).value;
+    expect(items.single.name, 'Bread');
+    final prices =
+        (await tabletGroceries.getPriceRecords() as Ok<List<PriceRecord>>)
+            .value;
+    expect(prices.single.unitPrice, 94.5);
+    expect(
+      remote.tables['price_records']!.values.single['item_key'],
+      'cooking oil',
+    );
+
+    // Ticking it off on the tablet shows on the phone.
+    clock.tick();
+    await tabletGroceries.saveItem(items.single.copyWith(checked: true));
+    await tablet.sync.sync();
+    await phone.sync.sync();
+    final onPhone =
+        (await phoneGroceries.getItems() as Ok<List<GroceryItem>>).value;
+    expect(onPhone.single.id, bread.id);
+    expect(onPhone.single.checked, isTrue);
   });
 
   test('budget order and settings follow the account', () async {
