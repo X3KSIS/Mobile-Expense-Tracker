@@ -161,19 +161,19 @@ class _NavItem extends StatelessWidget {
             child: Align(
               alignment: Alignment.centerLeft,
               widthFactor: t,
-              child: Opacity(
-                opacity: labelOpacity,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: _labelGap),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: maxLabelWidth),
-                    child: Text(
-                      destination.label,
-                      style: context.text.navLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      softWrap: false,
-                    ),
+              // Faded through the text colour, not an Opacity widget: an
+              // Opacity between 0 and 1 draws into an offscreen layer every
+              // frame of the animation.
+              child: Padding(
+                padding: const EdgeInsets.only(left: _labelGap),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: maxLabelWidth),
+                  child: Text(
+                    destination.label,
+                    style: _labelStyle(context, labelOpacity),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    softWrap: false,
                   ),
                 ),
               ),
@@ -183,6 +183,13 @@ class _NavItem extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The label style at [opacity], applied to its colour.
+TextStyle _labelStyle(BuildContext context, double opacity) {
+  final style = context.text.navLabel;
+  final color = style.color!;
+  return style.copyWith(color: color.withValues(alpha: color.a * opacity));
 }
 
 class _AddButton extends StatelessWidget {
