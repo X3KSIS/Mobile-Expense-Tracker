@@ -507,20 +507,51 @@ class _SyncTable<T extends Table, R extends DataClass> {
     final local = await (db.select(
       table,
     )..where((_) => _id.equals(remote['id'] as String))).getSingleOrNull();
+    final row = fromRemote(remote);
     if (local != null) {
-      final remoteModified = DateTime.parse(remote['modified_at'] as String);
       if (_isDirty(local)) {
+        final remoteModified = DateTime.parse(remote['modified_at'] as String);
         if (_modifiedAtOf(local).isAfter(remoteModified)) return;
-      } else if (_modifiedAtOf(local).isAtSameMomentAs(remoteModified)) {
-        // The server sending back what this device pushed (or already
-        // pulled). Writing it again would change nothing but would wake
-        // every screen watching the table into reloading.
+      } else if (_sameRow(local, row)) {
+        // The server sending back exactly what this device already has
+        // (what it pushed, or pulled before). Writing it again would
+        // change nothing but would wake every screen watching the table
+        // into reloading. Compared by content, not by modifiedAt: times
+        // are stored to the second, so two changes can share one.
         return;
       }
     }
-    await db
-        .into(table)
-        .insertOnConflictUpdate(fromRemote(remote) as Insertable<R>);
+    await db.into(table).insertOnConflictUpdate(row as Insertable<R>);
+  }
+
+  /// Whether [a] and [b] hold the same values, as the database stores
+  /// them.
+  bool _sameRow(R a, R b) {
+    final left = _columns(a);
+    final right = _columns(b);
+    if (left.length != right.length) return false;
+    for (final MapEntry(:key, :value) in left.entries) {
+      final other = right[key];
+      if (value is! Variable || other is! Variable) return false;
+      final x = value.value;
+      final y = other.value;
+      if (x is DateTime && y is DateTime) {
+        if (!x.isAtSameMomentAs(y)) return false;
+      } else if (x is Uint8List && y is Uint8List) {
+        if (!_sameBytes(x, y)) return false;
+      } else if (x != y) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  static bool _sameBytes(Uint8List a, Uint8List b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   /// The row as the server stores it.
