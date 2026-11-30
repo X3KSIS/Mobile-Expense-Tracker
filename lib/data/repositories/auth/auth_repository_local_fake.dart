@@ -112,6 +112,30 @@ class AuthRepositoryLocalFake extends AuthRepository {
   }
 
   @override
+  Future<Result<void>> confirmPassword(String password) async {
+    await Future<void>.delayed(delay);
+    if (_currentUser == null) {
+      return const Result.error(AuthException(AuthErrorCode.notSignedIn));
+    }
+    if (password != currentPassword) {
+      return const Result.error(AuthException(AuthErrorCode.wrongPassword));
+    }
+    return const Result.ok(null);
+  }
+
+  /// Whether [deleteAccount] has deleted the account.
+  bool accountDeleted = false;
+
+  @override
+  Future<Result<void>> deleteAccount({required String password}) async {
+    final confirmed = await confirmPassword(password);
+    if (confirmed is Error<void>) return confirmed;
+    accountDeleted = true;
+    _setUser(null);
+    return const Result.ok(null);
+  }
+
+  @override
   Future<Result<AppUser>> setPhoto(Uint8List? photo) async {
     await Future<void>.delayed(delay);
     final user = _currentUser;

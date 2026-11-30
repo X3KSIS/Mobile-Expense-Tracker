@@ -439,6 +439,25 @@ void main() {
     expect(remote.tables['detected_payments']!['TX9']!['message'], isA<Map>());
   });
 
+  test('clearing the history clears it on other devices', () async {
+    await phone.transactions.addTransaction(_draft(640));
+    await phone.transactions.addTransaction(_draft(120));
+    await phone.sync.sync();
+    await tablet.sync.sync();
+    expect(await tablet.all(), hasLength(2));
+
+    expect(await phone.transactions.clearHistory(), isA<Ok<void>>());
+    expect(await phone.all(), isEmpty);
+    await phone.sync.sync();
+    await tablet.sync.sync();
+
+    expect(await tablet.all(), isEmpty);
+    expect(
+      remote.tables['transactions']!.values.every((r) => r['deleted'] == true),
+      isTrue,
+    );
+  });
+
   test('what a device sends is not written again when it comes back', () async {
     await phone.transactions.addTransaction(_draft(640));
     await pumpEventQueue();

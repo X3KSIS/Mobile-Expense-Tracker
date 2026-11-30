@@ -60,6 +60,16 @@ abstract class AuthRepository extends ChangeNotifier {
     required String newPassword,
   });
 
+  /// Checks [password] is the signed-in user's, before something that
+  /// cannot be undone (Clear history). Needs a connection; fails with
+  /// `wrongPassword`.
+  Future<Result<void>> confirmPassword(String password);
+
+  /// Deletes the account and everything in it, on the server and on this
+  /// device, after checking [password], then signs out. Needs a
+  /// connection; fails with `wrongPassword`.
+  Future<Result<void>> deleteAccount({required String password});
+
   /// Sets the username to sign in with, or removes it when null or empty.
   /// Needs a connection, since usernames must be unique; fails with
   /// `usernameTaken` or `usernameInvalid`.

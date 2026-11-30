@@ -444,8 +444,11 @@ GoRouter router(AuthRepository authRepository) {
             path: Routes.securitySegment,
             parentNavigatorKey: rootNavigatorKey,
             builder: (context, state) => ChangeNotifierProvider(
-              create: (context) =>
-                  SecurityViewModel(authRepository: context.read()),
+              create: (context) => SecurityViewModel(
+                authRepository: context.read(),
+                transactionRepository: context.read(),
+                walletRepository: context.read(),
+              ),
               child: Builder(
                 builder: (context) => SecurityScreen(
                   viewModel: context.read<SecurityViewModel>(),

@@ -118,4 +118,17 @@ class TransactionRepositoryDrift extends TransactionRepository
       ),
     );
   });
+
+  @override
+  Future<Result<void>> clearHistory() => guard(() async {
+    await (_db.update(
+      _db.transactions,
+    )..where((t) => t.deleted.equals(false))).write(
+      TransactionsCompanion(
+        deleted: const Value(true),
+        dirty: const Value(true),
+        modifiedAt: Value(_clock()),
+      ),
+    );
+  });
 }

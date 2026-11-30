@@ -9,9 +9,10 @@ import '../../core/ui/labeled_text_field.dart';
 import '../../core/ui/primary_button.dart';
 import '../../core/ui/screen_header.dart';
 import '../view_models/security_view_model.dart';
+import 'danger_zone.dart';
 
 /// Change the password: the current one to confirm, then the new one
-/// twice.
+/// twice. Below, the Danger zone: Clear history and Delete account.
 class SecurityScreen extends StatefulWidget {
   const SecurityScreen({super.key, required this.viewModel});
 
@@ -127,6 +128,8 @@ class _SecurityScreenState extends State<SecurityScreen> {
                 loading: viewModel.changePassword.running,
                 onPressed: _submit,
               ),
+              const SizedBox(height: Dimens.sectionGap * 2),
+              DangerZone(viewModel: viewModel),
             ],
           ),
         ),

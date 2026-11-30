@@ -101,6 +101,13 @@ class WalletRepositoryLocalFake extends WalletRepository {
   }
 
   @override
+  Future<Result<void>> clearTransfers() async {
+    _transfers.clear();
+    notifyListeners();
+    return const Result.ok(null);
+  }
+
+  @override
   Future<Result<void>> deleteTransfer(String id) async {
     await Future<void>.delayed(delay);
     _transfers.removeWhere((t) => t.id == id);

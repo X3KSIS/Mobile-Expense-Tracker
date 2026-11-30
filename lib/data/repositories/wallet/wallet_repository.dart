@@ -24,4 +24,7 @@ abstract class WalletRepository extends ChangeNotifier {
   Future<Result<Transfer>> addTransfer(Transfer transfer);
 
   Future<Result<void>> deleteTransfer(String id);
+
+  /// Deletes every transfer between wallets (part of Clear history).
+  Future<Result<void>> clearTransfers();
 }

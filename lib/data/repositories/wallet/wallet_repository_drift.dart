@@ -122,4 +122,17 @@ class WalletRepositoryDrift extends WalletRepository with TableWatcher {
       ),
     );
   });
+
+  @override
+  Future<Result<void>> clearTransfers() => guard(() async {
+    await (_db.update(
+      _db.transfers,
+    )..where((t) => t.deleted.equals(false))).write(
+      TransfersCompanion(
+        deleted: const Value(true),
+        dirty: const Value(true),
+        modifiedAt: Value(_clock()),
+      ),
+    );
+  });
 }

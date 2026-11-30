@@ -149,7 +149,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ProfileMenuItem(
           icon: Icons.lock_outline_rounded,
           title: 'Security',
-          subtitle: 'Change your password',
+          subtitle: 'Password, clear history, delete account',
           onTap: () => context.push(Routes.security),
         ),
       ],

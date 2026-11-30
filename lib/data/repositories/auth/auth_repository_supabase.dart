@@ -189,19 +189,64 @@ class AuthRepositorySupabase extends AuthRepository {
     required String currentPassword,
     required String newPassword,
   }) => _call(() async {
+    await _checkPassword(currentPassword);
+    await _auth.updateUser(sb.UserAttributes(password: newPassword));
+  });
+
+  @override
+  Future<Result<void>> confirmPassword(String password) =>
+      _call(() => _checkPassword(password));
+
+  /// The database function that deletes the caller's account
+  /// (`supabase/migrations/20261130000000_delete_account.sql`).
+  static const String deleteAccountFunction = 'delete_account';
+
+  @override
+  Future<Result<void>> deleteAccount({required String password}) =>
+      _call(() async {
+        final client = _client;
+        if (client == null) throw const AuthException(AuthErrorCode.unknown);
+        await _checkPassword(password);
+        // The photo first: storage files don't go with the account.
+        final userId = _auth.currentUser?.id;
+        final avatar = userId == null
+            ? null
+            : (await (_db.select(
+                    _db.profiles,
+                  )..where((p) => p.userId.equals(userId))).getSingleOrNull())
+                  ?.avatarPath;
+        if (avatar != null) {
+          await client.storage.from(avatarBucket).remove([avatar]);
+        }
+        // Deleting the user removes every row of theirs (on delete
+        // cascade).
+        await client.rpc<void>(deleteAccountFunction);
+        try {
+          await _auth.signOut(scope: sb.SignOutScope.local);
+        } on Exception {
+          // The session went with the account; nothing to sign out of.
+        }
+        await _db.clearAll();
+        _user = null;
+        notifyListeners();
+      });
+
+  /// Where profile photos are stored.
+  static const String avatarBucket = 'avatars';
+
+  /// Signs in again with [password], which proves it is the user's.
+  Future<void> _checkPassword(String password) async {
     final email = _auth.currentUser?.email;
     if (email == null) throw const AuthException(AuthErrorCode.notSignedIn);
-    // Signing in again proves the current password before it changes.
     try {
-      await _auth.signInWithPassword(email: email, password: currentPassword);
+      await _auth.signInWithPassword(email: email, password: password);
     } on sb.AuthException catch (e) {
       if (e.code == 'invalid_credentials') {
         throw const AuthException(AuthErrorCode.wrongPassword);
       }
       rethrow;
     }
-    await _auth.updateUser(sb.UserAttributes(password: newPassword));
-  });
+  }
 
   /// The Edge Function finds the account on the server and returns a
   /// refresh token, so the email behind a username never reaches the

@@ -108,6 +108,13 @@ class TransactionRepositoryLocalFake extends TransactionRepository {
   }
 
   @override
+  Future<Result<void>> clearHistory() async {
+    _transactions.clear();
+    notifyListeners();
+    return const Result.ok(null);
+  }
+
+  @override
   Future<Result<void>> deleteTransaction(String id) async {
     await Future<void>.delayed(delay);
     for (final t in _transactions.where((t) => t.id == id)) {

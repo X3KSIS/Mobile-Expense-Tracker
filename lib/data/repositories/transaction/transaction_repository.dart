@@ -33,4 +33,8 @@ abstract class TransactionRepository extends ChangeNotifier {
 
   /// Brings back a transaction deleted with [deleteTransaction] (Undo).
   Future<Result<void>> restoreTransaction(String id);
+
+  /// Deletes every transaction (Clear history). The deletions sync like
+  /// any other, so the history goes from every device.
+  Future<Result<void>> clearHistory();
 }

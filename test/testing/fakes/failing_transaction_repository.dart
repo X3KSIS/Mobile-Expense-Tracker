@@ -51,4 +51,8 @@ class FailingTransactionRepository extends TransactionRepository {
   @override
   Future<Result<void>> deleteTransaction(String id) async =>
       shouldFail ? Result.error(failure) : _delegate.deleteTransaction(id);
+
+  @override
+  Future<Result<void>> clearHistory() async =>
+      shouldFail ? Result.error(failure) : _delegate.clearHistory();
 }
