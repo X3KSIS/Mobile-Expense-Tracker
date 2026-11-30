@@ -103,8 +103,31 @@ class ReportsViewModel extends ChangeNotifier {
   /// Repeat payments found in the spending as of today (not tied to the
   /// selected month), largest monthly cost first, without those the
   /// user's [bills] already stand for.
-  List<RecurringPayment> get recurring =>
-      BillMatch.withoutBills(RecurringPayments.detect(_all, _clock()), _bills);
+  List<RecurringPayment> get recurring {
+    _checkDay();
+    return _recurring ??= BillMatch.withoutBills(
+      RecurringPayments.detect(_all, _clock()),
+      _bills,
+    );
+  }
+
+  // Detecting regular payments and habits goes through every transaction,
+  // so the results are kept until the data, the month or the day changes
+  // instead of being worked out on every rebuild.
+  List<RecurringPayment>? _recurring;
+  List<SpendingInsight>? _insights;
+  DateTime? _derivedOn;
+
+  /// Forgets the kept results when the day has changed since they were
+  /// worked out (due dates and "so far" move with it).
+  void _checkDay() {
+    final today = dateOnly(_clock());
+    if (_derivedOn != today) {
+      _recurring = null;
+      _insights = null;
+      _derivedOn = today;
+    }
+  }
 
   /// The bills the user set up.
   List<Bill> get bills => _bills;
@@ -117,11 +140,14 @@ class ReportsViewModel extends ChangeNotifier {
       RecurringPayments.monthlyTotal(recurring) + billsMonthlyTotal;
 
   /// Spending habits for the selected month, most worth acting on first.
-  List<SpendingInsight> get insights => SpendingInsights.compute(
-    transactions: _all,
-    month: _month,
-    now: _clock(),
-  );
+  List<SpendingInsight> get insights {
+    _checkDay();
+    return _insights ??= SpendingInsights.compute(
+      transactions: _all,
+      month: _month,
+      now: _clock(),
+    );
+  }
 
   DateTime get previousMonth => DateTime(_month.year, _month.month - 1);
 
@@ -239,6 +265,7 @@ class ReportsViewModel extends ChangeNotifier {
     if (month == _month) return;
     _month = month;
     _selectedDay = null;
+    _insights = null;
     _notify();
   }
 
@@ -272,6 +299,8 @@ class ReportsViewModel extends ChangeNotifier {
       case Ok(:final value):
         _all = value;
         _loaded = true;
+        _recurring = null;
+        _insights = null;
         _notify();
         return const Result.ok(null);
       case Error(:final error):

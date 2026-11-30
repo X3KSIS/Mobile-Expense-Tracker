@@ -507,9 +507,16 @@ class _SyncTable<T extends Table, R extends DataClass> {
     final local = await (db.select(
       table,
     )..where((_) => _id.equals(remote['id'] as String))).getSingleOrNull();
-    if (local != null && _isDirty(local)) {
+    if (local != null) {
       final remoteModified = DateTime.parse(remote['modified_at'] as String);
-      if (_modifiedAtOf(local).isAfter(remoteModified)) return;
+      if (_isDirty(local)) {
+        if (_modifiedAtOf(local).isAfter(remoteModified)) return;
+      } else if (_modifiedAtOf(local).isAtSameMomentAs(remoteModified)) {
+        // The server sending back what this device pushed (or already
+        // pulled). Writing it again would change nothing but would wake
+        // every screen watching the table into reloading.
+        return;
+      }
     }
     await db
         .into(table)

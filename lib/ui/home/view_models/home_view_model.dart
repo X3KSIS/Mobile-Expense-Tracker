@@ -53,9 +53,10 @@ class HomeViewModel extends ChangeNotifier {
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now {
     _authRepository.addListener(_onHeaderChanged);
-    _settingsRepository.addListener(_onHeaderChanged);
-    _detectedPaymentRepository.addListener(_onHeaderChanged);
-    _syncRepository?.addListener(_onHeaderChanged);
+    _settingsRepository.addListener(_onInputsChanged);
+    _detectedPaymentRepository.addListener(_onInputsChanged);
+    _syncRepository?.addListener(_onSyncChanged);
+    _connection = connection;
     _transactionRepository.addListener(_onDataChanged);
     _budgetRepository.addListener(_onDataChanged);
     _walletRepository.addListener(_onDataChanged);
@@ -154,19 +155,62 @@ class HomeViewModel extends ChangeNotifier {
   /// Now, by the view model's clock.
   DateTime get now => _clock();
 
+  // Figures worked out from every transaction. Each is computed on first
+  // use and kept until the data, the settings or the day changes, so a
+  // rebuild (several follow each other when the app comes back) does not
+  // go through all transactions again.
+  CycleSpending? _spending;
+  BudgetAlert? _budgetAlert;
+  bool _budgetAlertDone = false;
+  SpendingInsight? _topInsight;
+  bool _topInsightDone = false;
+  CycleForecast? _forecast;
+  bool _forecastDone = false;
+  List<AppNotification>? _notifications;
+  DateTime? _derivedOn;
+
+  /// Forgets the figures above, so they are worked out again.
+  void _forgetDerived() {
+    _spending = null;
+    _budgetAlert = null;
+    _budgetAlertDone = false;
+    _topInsight = null;
+    _topInsightDone = false;
+    _forecast = null;
+    _forecastDone = false;
+    _notifications = null;
+    _derivedOn = null;
+  }
+
+  /// Forgets the figures when the day has changed since they were worked
+  /// out ("today" and the pay cycle move with it).
+  void _checkDay() {
+    final now = _clock();
+    final today = DateTime(now.year, now.month, now.day);
+    if (_derivedOn != today) {
+      _forgetDerived();
+      _derivedOn = today;
+    }
+  }
+
   /// Spending this pay cycle: total, comparison, each day and where it
   /// went.
-  CycleSpending get spending => CycleSpending.compute(
-    transactions: _all,
-    budgets: _budgets,
-    cycle: cycle,
-    now: _clock(),
-    alertAt: _settingsRepository.budgetAlertPercent / 100,
-  );
+  CycleSpending get spending {
+    _checkDay();
+    return _spending ??= CycleSpending.compute(
+      transactions: _all,
+      budgets: _budgets,
+      cycle: cycle,
+      now: _clock(),
+      alertAt: _settingsRepository.budgetAlertPercent / 100,
+    );
+  }
 
   /// The budget closest to its limit this pay cycle, or null when none
   /// needs attention.
   BudgetAlert? get budgetAlert {
+    _checkDay();
+    if (_budgetAlertDone) return _budgetAlert;
     final c = cycle;
     final progress = BudgetProgress.forPeriod(
       _budgets,
@@ -175,22 +219,31 @@ class HomeViewModel extends ChangeNotifier {
       c.end,
       alertAt: _settingsRepository.budgetAlertPercent / 100,
     );
-    return BudgetProgress.topAlert(progress)?.toAlert();
+    _budgetAlertDone = true;
+    return _budgetAlert = BudgetProgress.topAlert(progress)?.toAlert();
   }
 
   /// The spending habit most worth knowing about this month, or null when
   /// there isn't enough spending to tell.
-  SpendingInsight? get topInsight => SpendingInsights.compute(
-    transactions: _all,
-    month: _clock(),
-    now: _clock(),
-  ).firstOrNull;
+  SpendingInsight? get topInsight {
+    _checkDay();
+    if (_topInsightDone) return _topInsight;
+    _topInsightDone = true;
+    return _topInsight = SpendingInsights.compute(
+      transactions: _all,
+      month: _clock(),
+      now: _clock(),
+    ).firstOrNull;
+  }
 
   /// What can be spent each day until payday, and whether the money lasts.
   /// Null until wallets have loaded.
   CycleForecast? get forecast {
-    if (_wallets.isEmpty) return null;
-    return CycleForecast.compute(
+    _checkDay();
+    if (_forecastDone) return _forecast;
+    _forecastDone = true;
+    if (_wallets.isEmpty) return _forecast = null;
+    return _forecast = CycleForecast.compute(
       cycle: cycle,
       now: _clock(),
       balance: WalletBalance.total(_wallets),
@@ -202,8 +255,9 @@ class HomeViewModel extends ChangeNotifier {
 
   /// What needs a look in the user's spending (see Notifications).
   List<AppNotification> get notifications {
+    _checkDay();
     final c = cycle;
-    return SpendingNotifications.compute(
+    return _notifications ??= SpendingNotifications.compute(
       budgets: _budgets,
       transactions: _all,
       cycleStart: c.start,
@@ -277,9 +331,30 @@ class HomeViewModel extends ChangeNotifier {
     );
   }
 
-  /// Rebuilds the header when the profile or theme changes.
+  /// Rebuilds the header when the profile changes.
   void _onHeaderChanged() {
     if (!_disposed) notifyListeners();
+  }
+
+  /// Settings (payday, budget warning level) and payments to review feed
+  /// the figures, so they are worked out again.
+  void _onInputsChanged() {
+    if (_disposed) return;
+    _forgetDerived();
+    _connection = connection;
+    notifyListeners();
+  }
+
+  ConnectionMark? _connection;
+
+  /// Rebuilds only when the connection mark changes: a sync starting and
+  /// finishing shows the same mark.
+  void _onSyncChanged() {
+    if (_disposed) return;
+    final mark = connection;
+    if (mark == _connection) return;
+    _connection = mark;
+    notifyListeners();
   }
 
   bool _reloadAgain = false;
@@ -331,6 +406,7 @@ class HomeViewModel extends ChangeNotifier {
           _all = all;
           _recentTransactions = recent;
           _wallets = WalletBalance.compute(wallets, all, transfers);
+          _forgetDerived();
           return const Result.ok(null);
         case (Error(:final error), _, _, _, _, _) ||
             (_, Error(:final error), _, _, _, _) ||
@@ -349,9 +425,9 @@ class HomeViewModel extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _authRepository.removeListener(_onHeaderChanged);
-    _settingsRepository.removeListener(_onHeaderChanged);
-    _detectedPaymentRepository.removeListener(_onHeaderChanged);
-    _syncRepository?.removeListener(_onHeaderChanged);
+    _settingsRepository.removeListener(_onInputsChanged);
+    _detectedPaymentRepository.removeListener(_onInputsChanged);
+    _syncRepository?.removeListener(_onSyncChanged);
     _transactionRepository.removeListener(_onDataChanged);
     _budgetRepository.removeListener(_onDataChanged);
     _walletRepository.removeListener(_onDataChanged);

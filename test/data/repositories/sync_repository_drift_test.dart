@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show TableUpdateQuery, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_expensetracker/data/repositories/bill/bill_repository_drift.dart';
 import 'package:flutter_expensetracker/data/repositories/budget/budget_repository_drift.dart';
@@ -437,6 +437,22 @@ void main() {
     await phone.sync.sync();
     expect(remote.tables['detected_payments']!['TX9']!['status'], 'dismissed');
     expect(remote.tables['detected_payments']!['TX9']!['message'], isA<Map>());
+  });
+
+  test('what a device sends is not written again when it comes back', () async {
+    await phone.transactions.addTransaction(_draft(640));
+    await pumpEventQueue();
+
+    var writes = 0;
+    final watch = phone.db
+        .tableUpdates(TableUpdateQuery.onTable(phone.db.transactions))
+        .listen((_) => writes++);
+    addTearDown(watch.cancel);
+    await phone.sync.sync();
+    await pumpEventQueue();
+    // Only marking the row as sent; the server's copy is the same row.
+    expect(writes, 1);
+    expect((await phone.all()).single.amount, 640);
   });
 
   test('a sync with nothing new changes nothing on the device', () async {

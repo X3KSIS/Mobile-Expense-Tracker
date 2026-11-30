@@ -52,6 +52,47 @@ void main() {
       expect(viewModel.connection, isNull);
     });
 
+    test('a sync starting and finishing does not rebuild Home', () {
+      final sync = FakeSyncRepository()..status = SyncStatus.idle;
+      final viewModel = HomeViewModel(
+        transactionRepository: instantTransactionRepository(),
+        budgetRepository: instantBudgetRepository(),
+        authRepository: instantAuthRepository(signedIn: true),
+        settingsRepository: SettingsRepositoryLocalFake(),
+        walletRepository: instantWalletRepository(),
+        detectedPaymentRepository: DetectedPaymentRepositoryLocalFake(),
+        syncRepository: sync,
+      );
+      addTearDown(viewModel.dispose);
+      var notified = 0;
+      viewModel.addListener(() => notified++);
+
+      sync.status = SyncStatus.syncing;
+      sync.status = SyncStatus.idle;
+      expect(notified, 0);
+      expect(viewModel.connection, ConnectionMark.online);
+    });
+
+    test('works the figures out again when a setting changes', () async {
+      final settings = SettingsRepositoryLocalFake();
+      final viewModel = HomeViewModel(
+        transactionRepository: instantTransactionRepository(),
+        budgetRepository: instantBudgetRepository(),
+        authRepository: instantAuthRepository(signedIn: true),
+        settingsRepository: settings,
+        walletRepository: instantWalletRepository(),
+        detectedPaymentRepository: DetectedPaymentRepositoryLocalFake(),
+      );
+      addTearDown(viewModel.dispose);
+      await viewModel.load.execute();
+      expect(viewModel.spending.cycle, viewModel.cycle);
+
+      final before = viewModel.spending.cycle;
+      await settings.setPayday(viewModel.payday == 25 ? 1 : 25);
+      expect(viewModel.spending.cycle, isNot(before));
+      expect(viewModel.spending.cycle, viewModel.cycle);
+    });
+
     test('starts loading as soon as it is created', () {
       final viewModel = buildViewModel();
 
