@@ -13,13 +13,40 @@ import '../../../utils/command.dart';
 import '../../../utils/currency.dart';
 import '../../../utils/result.dart';
 
-/// What the budget sheet submits. [budget] is null when adding, in which
-/// case [category] is required.
+/// What the budget sheet submits. [budget] is null when adding. [name]
+/// and [icon] name the budget: an expense category of that name is used
+/// (or created), so spending under it counts towards the budget.
 typedef BudgetInput = ({
   Budget? budget,
-  TransactionCategory? category,
+  String name,
+  String icon,
   String limit,
 });
+
+/// Why a budget change was refused.
+enum BudgetProblem {
+  /// The name is blank.
+  emptyName,
+
+  /// Another budget already has this name.
+  duplicateName,
+
+  /// Renaming would clash with another category of that name.
+  categoryTaken,
+
+  /// Money was spent against it this cycle, so it can't be deleted.
+  inUse,
+}
+
+/// Returned inside `Result.error` when a budget change is refused.
+class BudgetException implements Exception {
+  const BudgetException(this.problem);
+
+  final BudgetProblem problem;
+
+  @override
+  String toString() => 'BudgetException(${problem.name})';
+}
 
 /// A category without a budget that money goes to: what was spent on it
 /// this cycle and a suggested limit.
@@ -46,7 +73,7 @@ class BudgetsViewModel extends ChangeNotifier {
     _settingsRepository.addListener(_onDataChanged);
     load = Command0<void>(_load)..execute();
     save = Command1<void, BudgetInput>(_save);
-    delete = Command1<void, String>(_budgetRepository.deleteBudget);
+    delete = Command1<void, String>(_delete);
     reorder = Command1<void, (int, int)>(_reorder);
   }
 
@@ -182,6 +209,40 @@ class BudgetsViewModel extends ChangeNotifier {
         .toList(growable: false);
   }
 
+  /// Whether the budget can be deleted: only when nothing was spent
+  /// against it this cycle.
+  bool canDelete(BudgetProgress progress) => progress.spent <= 0;
+
+  /// This cycle's progress for the budget with [id], if loaded.
+  BudgetProgress? progressOf(String id) =>
+      _progress.where((p) => p.budget.id == id).firstOrNull;
+
+  /// The expense category called [name] (any case), if there is one.
+  TransactionCategory? categoryNamed(String name) {
+    final key = name.trim().toLowerCase();
+    return _expenseCategories
+        .where((c) => c.name.toLowerCase() == key)
+        .firstOrNull;
+  }
+
+  /// Form validator for the name field.
+  String? validateName(String? value) =>
+      (value ?? '').trim().isEmpty ? 'Give the budget a name' : null;
+
+  /// What to tell the user when saving or deleting fails.
+  static String messageFor(Object? error) => switch (error) {
+    BudgetException(problem: BudgetProblem.emptyName) =>
+      'Give the budget a name.',
+    BudgetException(problem: BudgetProblem.duplicateName) =>
+      'You already have a budget with that name.',
+    BudgetException(problem: BudgetProblem.categoryTaken) =>
+      'You already have a category with that name.',
+    BudgetException(problem: BudgetProblem.inUse) =>
+      "Money was spent on this budget this cycle, so it can't be deleted "
+          'yet.',
+    _ => "Couldn't save. Please try again.",
+  };
+
   /// Form validator for the limit field.
   String? validateLimit(String? value) {
     final amount = parseAmount(value ?? '');
@@ -232,27 +293,101 @@ class BudgetsViewModel extends ChangeNotifier {
     if (limit == null || limit <= 0) {
       return Result.error(Exception('Invalid limit'));
     }
-    final existing = input.budget;
-    final category = input.category;
-    final Budget budget;
-    if (existing != null) {
-      budget = existing.copyWith(limit: limit);
-    } else if (category != null) {
-      budget = Budget(
-        id: '',
-        categoryName: category.name,
-        categoryIcon: category.icon,
-        categoryColor: category.color,
-        limit: limit,
-      );
-    } else {
-      return Result.error(Exception('Pick a category'));
+    final name = input.name.trim();
+    if (name.isEmpty) {
+      return const Result.error(BudgetException(BudgetProblem.emptyName));
     }
+    final existing = input.budget;
+    final clash = _progress.any(
+      (p) =>
+          p.budget.id != existing?.id &&
+          p.budget.categoryName.toLowerCase() == name.toLowerCase(),
+    );
+    if (clash) {
+      return const Result.error(BudgetException(BudgetProblem.duplicateName));
+    }
+
+    final filed = await _fileUnder(existing, name, input.icon);
+    final TransactionCategory category;
+    switch (filed) {
+      case Ok(:final value):
+        category = value;
+      case Error(:final error):
+        return Result.error(error);
+    }
+
+    final budget =
+        existing?.copyWith(
+          categoryName: category.name,
+          categoryIcon: category.icon,
+          categoryColor: category.color,
+          limit: limit,
+        ) ??
+        Budget(
+          id: '',
+          categoryName: category.name,
+          categoryIcon: category.icon,
+          categoryColor: category.color,
+          limit: limit,
+        );
     final result = await _budgetRepository.saveBudget(budget);
     return switch (result) {
       Ok() => const Result.ok(null),
       Error(:final error) => Result.error(error),
     };
+  }
+
+  /// The expense category the budget counts: the one it already follows
+  /// (renamed or given a new icon when those changed), an existing one
+  /// called [name], or a new one.
+  Future<Result<TransactionCategory>> _fileUnder(
+    Budget? existing,
+    String name,
+    String icon,
+  ) async {
+    final current = existing == null
+        ? null
+        : categoryNamed(existing.categoryName);
+    final named = categoryNamed(name);
+    if (current != null && named != null && named.id != current.id) {
+      return const Result.error(BudgetException(BudgetProblem.categoryTaken));
+    }
+    final base = current ?? named;
+    if (base == null) {
+      return _categoryRepository.saveCategory(
+        TransactionCategory(
+          id: '',
+          name: name,
+          icon: icon,
+          color: 0,
+          type: TransactionType.expense,
+        ),
+      );
+    }
+    if (base.name == name && base.icon == icon) return Result.ok(base);
+    final saved = await _categoryRepository.saveCategory(
+      TransactionCategory(
+        id: base.id,
+        name: name,
+        icon: icon,
+        color: base.color,
+        type: base.type,
+      ),
+    );
+    return switch (saved) {
+      Ok() => saved,
+      Error(error: CategoryException(problem: CategoryProblem.duplicateName)) =>
+        const Result.error(BudgetException(BudgetProblem.categoryTaken)),
+      Error() => saved,
+    };
+  }
+
+  Future<Result<void>> _delete(String id) async {
+    final progress = progressOf(id);
+    if (progress != null && !canDelete(progress)) {
+      return const Result.error(BudgetException(BudgetProblem.inUse));
+    }
+    return _budgetRepository.deleteBudget(id);
   }
 
   Future<Result<void>> _reorder((int, int) move) async {

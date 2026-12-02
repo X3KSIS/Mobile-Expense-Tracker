@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import '../../../domain/models/budget.dart';
 import '../../../domain/models/transaction_category.dart';
 import '../../../utils/currency.dart';
+import '../../../utils/result.dart';
 import '../../core/themes/colors.dart';
 import '../../core/themes/dimens.dart';
 import '../../core/themes/theme.dart';
 import '../../core/ui/category_picker.dart';
+import '../../core/ui/icon_field.dart';
 import '../../core/ui/labeled_text_field.dart';
 import '../../core/ui/primary_button.dart';
 import '../view_models/budgets_view_model.dart';
@@ -32,7 +34,9 @@ Future<void> showBudgetSheet(
   );
 }
 
-/// Form to set a category's monthly limit, and delete it when editing.
+/// Name, icon and monthly limit of a budget. A new budget can start from
+/// a category without one, or take any name. Editing can also delete the
+/// budget, once nothing was spent against it this cycle.
 class BudgetSheet extends StatefulWidget {
   const BudgetSheet({
     super.key,
@@ -57,6 +61,9 @@ class BudgetSheet extends StatefulWidget {
 
 class _BudgetSheetState extends State<BudgetSheet> {
   final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _name = TextEditingController(
+    text: widget.budget?.categoryName ?? widget.initialCategory?.name ?? '',
+  );
   late final TextEditingController _limit = TextEditingController(
     text: switch ((widget.budget, widget.initialLimit)) {
       (final budget?, _) => formatWhole(budget.limit),
@@ -64,34 +71,40 @@ class _BudgetSheetState extends State<BudgetSheet> {
       _ => '',
     },
   );
+  late String _icon =
+      widget.budget?.categoryIcon ?? widget.initialCategory?.icon ?? 'other';
   late final List<TransactionCategory> _categories =
       widget.viewModel.availableCategories;
-  late TransactionCategory? _category =
-      _categories
-          .where((c) => c.name == widget.initialCategory?.name)
-          .firstOrNull ??
-      _categories.firstOrNull;
+  String? _error;
 
   bool get _isEditing => widget.budget != null;
 
   @override
   void initState() {
     super.initState();
-    widget.viewModel.save.addListener(_onSaved);
-    widget.viewModel.delete.addListener(_onSaved);
+    widget.viewModel.save.addListener(_onDone);
+    widget.viewModel.delete.addListener(_onDone);
   }
 
   @override
   void dispose() {
-    widget.viewModel.save.removeListener(_onSaved);
-    widget.viewModel.delete.removeListener(_onSaved);
+    widget.viewModel.save.removeListener(_onDone);
+    widget.viewModel.delete.removeListener(_onDone);
+    _name.dispose();
     _limit.dispose();
     super.dispose();
   }
 
-  void _onSaved() {
+  void _onDone() {
     final vm = widget.viewModel;
     if (!mounted) return;
+    final failed = [vm.save.result, vm.delete.result].whereType<Error>();
+    if (failed.isNotEmpty) {
+      setState(() => _error = BudgetsViewModel.messageFor(failed.first.error));
+      vm.save.clearResult();
+      vm.delete.clearResult();
+      return;
+    }
     if (vm.save.completed || vm.delete.completed) {
       final message = vm.delete.completed
           ? 'Budget deleted'
@@ -108,12 +121,20 @@ class _BudgetSheetState extends State<BudgetSheet> {
     }
   }
 
+  void _pickCategory(TransactionCategory category) => setState(() {
+    _name.text = category.name;
+    _icon = category.icon;
+    _error = null;
+  });
+
   void _submit() {
     FocusScope.of(context).unfocus();
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _error = null);
     widget.viewModel.save.execute((
       budget: widget.budget,
-      category: _category,
+      name: _name.text,
+      icon: _icon,
       limit: _limit.text,
     ));
   }
@@ -148,8 +169,9 @@ class _BudgetSheetState extends State<BudgetSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final busy =
-        widget.viewModel.save.running || widget.viewModel.delete.running;
+    final vm = widget.viewModel;
+    final busy = vm.save.running || vm.delete.running;
+    final picked = vm.categoryNamed(_name.text);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
@@ -167,20 +189,35 @@ class _BudgetSheetState extends State<BudgetSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  _isEditing
-                      ? '${widget.budget!.categoryName} budget'
-                      : 'New budget',
+                  _isEditing ? 'Edit budget' : 'New budget',
                   style: context.text.sectionTitle,
                 ),
                 const SizedBox(height: Dimens.gapL),
-                if (!_isEditing) ...[
-                  _CategoryChoice(
+                if (!_isEditing && _categories.isNotEmpty) ...[
+                  Text('Start from a category', style: context.text.fieldLabel),
+                  const SizedBox(height: Dimens.gapXs),
+                  Text(
+                    'Or type your own name below.',
+                    style: context.text.caption,
+                  ),
+                  const SizedBox(height: Dimens.gapM),
+                  CategoryPicker(
                     categories: _categories,
-                    selected: _category,
-                    onSelected: (c) => setState(() => _category = c),
+                    selected: _categories.contains(picked) ? picked : null,
+                    onSelected: _pickCategory,
                   ),
                   const SizedBox(height: Dimens.gapL),
                 ],
+                LabeledTextField(
+                  label: 'Name',
+                  controller: _name,
+                  hint: 'e.g. Pocket money',
+                  prefixIcon: Icons.edit_outlined,
+                  textCapitalization: TextCapitalization.sentences,
+                  validator: vm.validateName,
+                  onChanged: (_) => setState(() => _error = null),
+                ),
+                const SizedBox(height: Dimens.gapL),
                 LabeledTextField(
                   label: 'Monthly limit (ZMW)',
                   controller: _limit,
@@ -189,24 +226,36 @@ class _BudgetSheetState extends State<BudgetSheet> {
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  validator: widget.viewModel.validateLimit,
+                  validator: vm.validateLimit,
                   onFieldSubmitted: (_) => _submit(),
                 ),
+                const SizedBox(height: Dimens.gapL),
+                IconField(
+                  selected: _icon,
+                  onSelected: (key) => setState(() => _icon = key),
+                ),
+                if (_error case final error?) ...[
+                  const SizedBox(height: Dimens.gapM),
+                  Text(
+                    error,
+                    style: context.text.caption.copyWith(
+                      color: context.colors.error,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: Dimens.sectionGap + 4),
                 PrimaryButton(
                   label: _isEditing ? 'Save budget' : 'Add budget',
-                  loading: widget.viewModel.save.running,
-                  onPressed: (!_isEditing && _category == null)
-                      ? null
-                      : _submit,
+                  loading: vm.save.running,
+                  onPressed: busy ? null : _submit,
                 ),
-                if (_isEditing) ...[
-                  const SizedBox(height: Dimens.gapM),
-                  TextButton(
-                    onPressed: busy ? null : _confirmDelete,
-                    child: const Text('Delete budget'),
+                if (_isEditing)
+                  _DeleteAction(
+                    viewModel: vm,
+                    budget: widget.budget!,
+                    busy: busy,
+                    onDelete: _confirmDelete,
                   ),
-                ],
               ],
             ),
           ),
@@ -216,35 +265,39 @@ class _BudgetSheetState extends State<BudgetSheet> {
   }
 }
 
-class _CategoryChoice extends StatelessWidget {
-  const _CategoryChoice({
-    required this.categories,
-    required this.selected,
-    required this.onSelected,
+/// Delete, or why it can't be deleted yet.
+class _DeleteAction extends StatelessWidget {
+  const _DeleteAction({
+    required this.viewModel,
+    required this.budget,
+    required this.busy,
+    required this.onDelete,
   });
 
-  final List<TransactionCategory> categories;
-  final TransactionCategory? selected;
-  final ValueChanged<TransactionCategory> onSelected;
+  final BudgetsViewModel viewModel;
+  final Budget budget;
+  final bool busy;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
-    if (categories.isEmpty) {
-      return Text(
-        'Every expense category already has a budget.',
-        style: context.text.body.copyWith(color: context.colors.textSecondary),
-      );
-    }
+    final progress = viewModel.progressOf(budget.id);
+    final allowed = progress == null || viewModel.canDelete(progress);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Category', style: context.text.fieldLabel),
-        const SizedBox(height: Dimens.gapS),
-        CategoryPicker(
-          categories: categories,
-          selected: selected,
-          onSelected: onSelected,
+        const SizedBox(height: Dimens.gapM),
+        TextButton(
+          onPressed: busy || !allowed ? null : onDelete,
+          child: const Text('Delete budget'),
         ),
+        if (!allowed)
+          Text(
+            '${formatZmw(progress.spent)} was spent on it this cycle, so it '
+            "can't be deleted until a new cycle starts with nothing spent.",
+            style: context.text.caption,
+            textAlign: TextAlign.center,
+          ),
       ],
     );
   }

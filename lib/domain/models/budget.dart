@@ -18,11 +18,16 @@ class Budget {
   /// Monthly limit, positive.
   final double limit;
 
-  Budget copyWith({double? limit}) => Budget(
+  Budget copyWith({
+    String? categoryName,
+    String? categoryIcon,
+    int? categoryColor,
+    double? limit,
+  }) => Budget(
     id: id,
-    categoryName: categoryName,
-    categoryIcon: categoryIcon,
-    categoryColor: categoryColor,
+    categoryName: categoryName ?? this.categoryName,
+    categoryIcon: categoryIcon ?? this.categoryIcon,
+    categoryColor: categoryColor ?? this.categoryColor,
     limit: limit ?? this.limit,
   );
 

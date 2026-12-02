@@ -204,7 +204,13 @@ void main() {
     await tester.tap(find.byTooltip('Add category'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), 'Pets');
+    await tester.tap(find.text('Change'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.bySemanticsLabel('pets'));
+    await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('pets'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Add category'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add category'));
     await tester.pumpAndSettle();

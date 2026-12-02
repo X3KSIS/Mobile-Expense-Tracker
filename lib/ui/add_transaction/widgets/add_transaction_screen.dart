@@ -211,109 +211,115 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           ]),
           builder: (context, _) => Form(
             key: _formKey,
-            child: ListView(
+            // Not a lazy ListView: every field has to stay built, or the
+            // form can't check the ones scrolled far out of view (an empty
+            // amount would slip past "Enter an amount").
+            child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(
                 Dimens.screenPadding,
                 Dimens.gapL,
                 Dimens.screenPadding,
                 Dimens.screenPadding,
               ),
-              children: [
-                ScreenHeader(
-                  title: viewModel.isEditing
-                      ? 'Edit transaction'
-                      : 'Add transaction',
-                ),
-                const SizedBox(height: Dimens.sectionGap),
-                SegmentedToggle<TransactionType>(
-                  options: const [
-                    ToggleOption(
-                      value: TransactionType.expense,
-                      label: 'Expense',
-                    ),
-                    ToggleOption(
-                      value: TransactionType.income,
-                      label: 'Income',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ScreenHeader(
+                    title: viewModel.isEditing
+                        ? 'Edit transaction'
+                        : 'Add transaction',
+                  ),
+                  const SizedBox(height: Dimens.sectionGap),
+                  SegmentedToggle<TransactionType>(
+                    options: const [
+                      ToggleOption(
+                        value: TransactionType.expense,
+                        label: 'Expense',
+                      ),
+                      ToggleOption(
+                        value: TransactionType.income,
+                        label: 'Income',
+                      ),
+                    ],
+                    selected: viewModel.type,
+                    onChanged: viewModel.selectType,
+                  ),
+                  if (!viewModel.isEditing) ...[
+                    const SizedBox(height: Dimens.gapM),
+                    _FillOptions(
+                      viewModel: viewModel,
+                      onPasteMessage: _fillFromMessage,
+                      onScanReceipt: _scanReceipt,
                     ),
                   ],
-                  selected: viewModel.type,
-                  onChanged: viewModel.selectType,
-                ),
-                if (!viewModel.isEditing) ...[
-                  const SizedBox(height: Dimens.gapM),
-                  _FillOptions(
-                    viewModel: viewModel,
-                    onPasteMessage: _fillFromMessage,
-                    onScanReceipt: _scanReceipt,
+                  FadeSwitcher(
+                    child: viewModel.receiptNote == null
+                        ? const SizedBox(
+                            key: ValueKey('no-receipt-note'),
+                            width: double.infinity,
+                          )
+                        : Padding(
+                            key: ValueKey(viewModel.receiptNote),
+                            padding: const EdgeInsets.only(top: Dimens.gapM),
+                            child: _ReceiptNote(viewModel: viewModel),
+                          ),
                   ),
-                ],
-                FadeSwitcher(
-                  child: viewModel.receiptNote == null
-                      ? const SizedBox(
-                          key: ValueKey('no-receipt-note'),
-                          width: double.infinity,
-                        )
-                      : Padding(
-                          key: ValueKey(viewModel.receiptNote),
-                          padding: const EdgeInsets.only(top: Dimens.gapM),
-                          child: _ReceiptNote(viewModel: viewModel),
-                        ),
-                ),
-                const SizedBox(height: Dimens.gapL),
-                AmountInput(
-                  controller: _amount,
-                  validator: viewModel.validateAmount,
-                  label: viewModel.isExpense
-                      ? 'Amount spent'
-                      : 'Amount received',
-                ),
-                ExpandableSection(
-                  expanded:
-                      viewModel.offersQuickPicks &&
-                      viewModel.quickPicks.isNotEmpty,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: Dimens.sectionGap),
-                    child: QuickPicks(
-                      picks: viewModel.quickPicks,
-                      onPicked: _applyQuickPick,
+                  const SizedBox(height: Dimens.gapL),
+                  AmountInput(
+                    controller: _amount,
+                    validator: viewModel.validateAmount,
+                    label: viewModel.isExpense
+                        ? 'Amount spent'
+                        : 'Amount received',
+                  ),
+                  ExpandableSection(
+                    expanded:
+                        viewModel.offersQuickPicks &&
+                        viewModel.quickPicks.isNotEmpty,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: Dimens.sectionGap),
+                      child: QuickPicks(
+                        picks: viewModel.quickPicks,
+                        onPicked: _applyQuickPick,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: Dimens.sectionGap),
-                _CategorySection(viewModel: viewModel),
-                if (viewModel.wallets.isNotEmpty) ...[
                   const SizedBox(height: Dimens.sectionGap),
-                  _WalletSection(viewModel: viewModel),
+                  _CategorySection(viewModel: viewModel),
+                  if (viewModel.wallets.isNotEmpty) ...[
+                    const SizedBox(height: Dimens.sectionGap),
+                    _WalletSection(viewModel: viewModel),
+                  ],
+                  FadeSwitcher(
+                    child: viewModel.pendingFee == null
+                        ? const SizedBox(
+                            key: ValueKey('no-fee'),
+                            width: double.infinity,
+                          )
+                        : Padding(
+                            key: const ValueKey('fee'),
+                            padding: const EdgeInsets.only(top: Dimens.gapL),
+                            child: _FeeNotice(viewModel: viewModel),
+                          ),
+                  ),
+                  const SizedBox(height: Dimens.sectionGap),
+                  _DetailsSection(
+                    viewModel: viewModel,
+                    title: _title,
+                    note: _note,
+                  ),
+                  const SizedBox(height: Dimens.sectionGap + 10),
+                  PrimaryButton(
+                    label: viewModel.isEditing
+                        ? 'Save changes'
+                        : viewModel.isExpense
+                        ? 'Save expense'
+                        : 'Save income',
+                    loading: viewModel.save.running,
+                    onPressed: _submit,
+                  ),
                 ],
-                FadeSwitcher(
-                  child: viewModel.pendingFee == null
-                      ? const SizedBox(
-                          key: ValueKey('no-fee'),
-                          width: double.infinity,
-                        )
-                      : Padding(
-                          key: const ValueKey('fee'),
-                          padding: const EdgeInsets.only(top: Dimens.gapL),
-                          child: _FeeNotice(viewModel: viewModel),
-                        ),
-                ),
-                const SizedBox(height: Dimens.sectionGap),
-                _DetailsSection(
-                  viewModel: viewModel,
-                  title: _title,
-                  note: _note,
-                ),
-                const SizedBox(height: Dimens.sectionGap + 10),
-                PrimaryButton(
-                  label: viewModel.isEditing
-                      ? 'Save changes'
-                      : viewModel.isExpense
-                      ? 'Save expense'
-                      : 'Save income',
-                  loading: viewModel.save.running,
-                  onPressed: _submit,
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -333,11 +339,27 @@ class _CategorySection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Category', style: textTheme.titleMedium),
-        const SizedBox(height: Dimens.gapM),
+        Row(
+          children: [
+            Expanded(child: Text('Category', style: textTheme.titleMedium)),
+            TextButton.icon(
+              onPressed: () => _editCategories(context),
+              icon: const Icon(Icons.edit_outlined, size: Dimens.iconSizeSmall),
+              label: const Text('Edit'),
+            ),
+          ],
+        ),
+        const SizedBox(height: Dimens.gapS),
         FadeSwitcher(child: _categoryBody(textTheme)),
       ],
     );
+  }
+
+  /// Opens Categories to rename, re-icon or add one, then picks up the
+  /// changes.
+  Future<void> _editCategories(BuildContext context) async {
+    await context.push(Routes.categories);
+    viewModel.refreshCategories.execute();
   }
 
   Widget _categoryBody(TextTheme textTheme) {

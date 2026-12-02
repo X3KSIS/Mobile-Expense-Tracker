@@ -5,10 +5,8 @@ import '../../../utils/result.dart';
 import '../../core/themes/colors.dart';
 import '../../core/themes/dimens.dart';
 import '../../core/themes/theme.dart';
-import '../../core/ui/category_icon.dart';
-import '../../core/ui/category_tile.dart';
+import '../../core/ui/icon_field.dart';
 import '../../core/ui/labeled_text_field.dart';
-import '../../core/ui/pressable.dart';
 import '../../core/ui/primary_button.dart';
 import '../view_models/categories_view_model.dart';
 
@@ -164,9 +162,7 @@ class _CategorySheetState extends State<CategorySheet> {
                 ),
               ],
               const SizedBox(height: Dimens.gapL),
-              Text('Icon', style: context.text.fieldLabel),
-              const SizedBox(height: Dimens.gapS),
-              _IconGrid(
+              IconField(
                 selected: _icon,
                 onSelected: (key) => setState(() => _icon = key),
               ),
@@ -187,40 +183,6 @@ class _CategorySheetState extends State<CategorySheet> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _IconGrid extends StatelessWidget {
-  const _IconGrid({required this.selected, required this.onSelected});
-
-  final String selected;
-  final ValueChanged<String> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      spacing: Dimens.gapS,
-      runSpacing: Dimens.gapS,
-      children: [
-        for (final key in CategoryIcons.choices)
-          Semantics(
-            button: true,
-            selected: key == selected,
-            label: key.replaceAll('_', ' '),
-            excludeSemantics: true,
-            child: Pressable(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onSelected(key),
-                child: IconTile(
-                  icon: CategoryIcons.resolve(key),
-                  emphasized: key == selected,
-                ),
-              ),
-            ),
-          ),
-      ],
     );
   }
 }

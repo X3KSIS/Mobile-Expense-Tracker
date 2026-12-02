@@ -86,6 +86,7 @@ class AddTransactionViewModel extends ChangeNotifier {
     loadCategories = Command0<void>(_loadCategories)..execute();
     save = Command1<void, TransactionInput>(_save);
     scanReceipt = Command1<ReceiptPrefill?, String>(_scanReceipt);
+    refreshCategories = Command0<void>(_refreshCategories);
   }
 
   final TransactionRepository _transactionRepository;
@@ -114,6 +115,10 @@ class AddTransactionViewModel extends ChangeNotifier {
   /// it. Completes with the text fields to fill, or null when nothing
   /// could be read from the photo.
   late final Command1<ReceiptPrefill?, String> scanReceipt;
+
+  /// Reloads the categories after they were edited (renamed, new icon,
+  /// added), keeping the chosen one when it still exists.
+  late final Command0<void> refreshCategories;
 
   TransactionType _type;
   List<TransactionCategory> _categories = const [];
@@ -539,6 +544,22 @@ class AddTransactionViewModel extends ChangeNotifier {
     }
   }
 
+  Future<Result<void>> _refreshCategories() async {
+    final result = await _categoryRepository.getCategories();
+    switch (result) {
+      case Ok(:final value):
+        final keep = _selectedCategory?.id;
+        _categories = value;
+        _selectedCategory =
+            value.where((c) => c.id == keep && c.type == _type).firstOrNull ??
+            _firstCategory();
+        _notify();
+        return const Result.ok(null);
+      case Error(:final error):
+        return Result.error(error);
+    }
+  }
+
   /// The category [t] was saved under. One that no longer exists is added
   /// back to the picker so editing never changes it silently.
   TransactionCategory _categoryOf(Transaction t) {
@@ -644,6 +665,7 @@ class AddTransactionViewModel extends ChangeNotifier {
     loadCategories.dispose();
     save.dispose();
     scanReceipt.dispose();
+    refreshCategories.dispose();
     super.dispose();
   }
 }

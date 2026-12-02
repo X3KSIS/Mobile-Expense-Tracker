@@ -7,6 +7,7 @@ import 'package:flutter_expensetracker/ui/core/ui/floating_nav_bar.dart';
 import 'package:flutter_expensetracker/ui/core/ui/labeled_text_field.dart';
 import 'package:flutter_expensetracker/ui/core/ui/primary_button.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../testing/fakes/fake_repositories.dart';
@@ -273,7 +274,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('GOES OUT EVERY MONTH'), findsOneWidget);
-    expect(find.text('Coming up'), findsOneWidget);
+    // "Coming up" depends on today's date (the demo DStv falls on the
+    // 28th), so it isn't checked here.
     expect(find.text('DStv Compact'), findsWidgets);
   });
 
@@ -290,7 +292,8 @@ void main() {
     await tester.tap(groceries);
     await tester.pumpAndSettle();
 
-    expect(find.text('SPENT SO FAR IN NOVEMBER'), findsOneWidget);
+    final month = DateFormat.MMMM().format(DateTime.now()).toUpperCase();
+    expect(find.text('SPENT SO FAR IN $month'), findsOneWidget);
     expect(find.text('Last 6 months'), findsOneWidget);
     await scrollTo(tester, find.text('Where it went'));
     expect(find.text('Where it went'), findsOneWidget);
@@ -310,7 +313,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('History'), findsOneWidget);
-    expect(find.text('November 2026'), findsOneWidget);
+    expect(
+      find.text(DateFormat.yMMMM().format(DateTime.now())),
+      findsOneWidget,
+    );
 
     await tester.tap(find.bySemanticsLabel('Income').last);
     await tester.pumpAndSettle();
@@ -420,19 +426,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ZMW 3,500 of 4,000'), findsOneWidget);
 
-    // The card is still open; delete the budget.
+    // The card is still open. Money was spent on Housing this cycle, so
+    // it can't be deleted, and the sheet says why.
     await tester.ensureVisible(edit);
     await tester.pumpAndSettle();
     await tester.tap(edit);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete budget'));
+    final delete = find.widgetWithText(TextButton, 'Delete budget');
+    await tester.ensureVisible(delete);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    expect(tester.widget<TextButton>(delete).onPressed, isNull);
+    expect(find.textContaining("can't be deleted"), findsOneWidget);
+
+    // Renaming it and changing its icon renames the category too.
+    await tester.enterText(field('Name'), 'Rent');
+    await tester.ensureVisible(find.text('Save budget'));
     await tester.pumpAndSettle();
-    expect(find.text('Budget deleted'), findsOneWidget);
-    expect(find.text('ZMW 3,500 of 4,000'), findsNothing);
-    // Housing goes back to the suggestions, ready to budget again.
-    expect(find.textContaining('Set '), findsWidgets);
+    await tester.tap(find.text('Save budget'));
+    await tester.pumpAndSettle();
+    expect(find.text('Budget updated'), findsOneWidget);
+    expect(find.text('Rent'), findsWidgets);
   });
 
   testWidgets('Home opens Wallets, where money moves between wallets', (

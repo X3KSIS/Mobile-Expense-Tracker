@@ -4,6 +4,7 @@ import 'package:flutter_expensetracker/data/repositories/transaction/transaction
 import 'package:flutter_expensetracker/domain/models/budget_progress.dart';
 import 'package:flutter_expensetracker/domain/models/transaction_draft.dart';
 import 'package:flutter_expensetracker/ui/budgets/view_models/budgets_view_model.dart';
+import 'package:flutter_expensetracker/utils/result.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../testing/fakes/fake_repositories.dart';
@@ -63,7 +64,8 @@ void main() {
 
       await viewModel.save.execute((
         budget: null,
-        category: DefaultCategories.housing,
+        name: 'Housing',
+        icon: 'housing',
         limit: '4,000',
       ));
       await viewModel.load.execute();
@@ -75,7 +77,7 @@ void main() {
       expect(housing.spent, 3500);
     });
 
-    test('edits a limit and deletes a budget', () async {
+    test('edits a limit', () async {
       final viewModel = build().viewModel;
       await viewModel.load.execute();
       final airtime = viewModel.progress
@@ -84,7 +86,8 @@ void main() {
 
       await viewModel.save.execute((
         budget: airtime,
-        category: null,
+        name: airtime.categoryName,
+        icon: airtime.categoryIcon,
         limit: '100',
       ));
       await viewModel.load.execute();
@@ -93,12 +96,96 @@ void main() {
       );
       expect(edited.isOverLimit, isTrue);
       expect(viewModel.overCount, 1);
+    });
 
-      await viewModel.delete.execute(airtime.id);
+    test('deletes only budgets with nothing spent this cycle', () async {
+      final viewModel = build().viewModel;
       await viewModel.load.execute();
+      final used = viewModel.progress.firstWhere((p) => p.spent > 0);
+      final unused = viewModel.progress.firstWhere((p) => p.spent == 0);
+      expect(viewModel.canDelete(used), isFalse);
+      expect(viewModel.canDelete(unused), isTrue);
+
+      await viewModel.delete.execute(used.budget.id);
+      expect(viewModel.delete.error, isTrue);
       expect(
-        viewModel.progress.any((p) => p.budget.categoryName == 'Airtime'),
-        isFalse,
+        BudgetsViewModel.messageFor(
+          (viewModel.delete.result! as Error<void>).error,
+        ),
+        contains("can't be deleted"),
+      );
+
+      await viewModel.delete.execute(unused.budget.id);
+      await viewModel.load.execute();
+      final names = viewModel.progress.map((p) => p.budget.categoryName);
+      expect(names, contains(used.budget.categoryName));
+      expect(names, isNot(contains(unused.budget.categoryName)));
+    });
+
+    test(
+      'adds a budget with its own name and icon as a new category',
+      () async {
+        final viewModel = build().viewModel;
+        await viewModel.load.execute();
+
+        await viewModel.save.execute((
+          budget: null,
+          name: 'Pocket money',
+          icon: 'pocket_money',
+          limit: '500',
+        ));
+        await viewModel.load.execute();
+
+        final pocket = viewModel.progress.firstWhere(
+          (p) => p.budget.categoryName == 'Pocket money',
+        );
+        expect(pocket.budget.categoryIcon, 'pocket_money');
+        expect(pocket.budget.limit, 500);
+        expect(viewModel.categoryNamed('pocket money')?.icon, 'pocket_money');
+      },
+    );
+
+    test('renames a budget and changes its icon with its category', () async {
+      final viewModel = build().viewModel;
+      await viewModel.load.execute();
+      final airtime = viewModel.progress
+          .firstWhere((p) => p.budget.categoryName == 'Airtime')
+          .budget;
+
+      await viewModel.save.execute((
+        budget: airtime,
+        name: 'Talk time',
+        icon: 'phone',
+        limit: '300',
+      ));
+      await viewModel.load.execute();
+
+      final renamed = viewModel.progress.firstWhere(
+        (p) => p.budget.id == airtime.id,
+      );
+      expect(renamed.budget.categoryName, 'Talk time');
+      expect(renamed.budget.categoryIcon, 'phone');
+      expect(viewModel.categoryNamed('Talk time')?.icon, 'phone');
+      expect(viewModel.categoryNamed('Airtime'), isNull);
+    });
+
+    test('refuses a second budget with the same name', () async {
+      final viewModel = build().viewModel;
+      await viewModel.load.execute();
+
+      await viewModel.save.execute((
+        budget: null,
+        name: 'groceries',
+        icon: 'groceries',
+        limit: '100',
+      ));
+
+      expect(viewModel.save.error, isTrue);
+      expect(
+        BudgetsViewModel.messageFor(
+          (viewModel.save.result! as Error<void>).error,
+        ),
+        'You already have a budget with that name.',
       );
     });
 
