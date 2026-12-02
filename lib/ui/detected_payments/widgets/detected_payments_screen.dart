@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../domain/models/detected_payment.dart';
 import '../../../domain/models/money_message.dart';
 import '../../../routing/routes.dart';
+import '../../wallets/view_models/wallets_view_model.dart';
+import '../../wallets/widgets/transfer_sheet.dart';
 import '../../core/themes/dimens.dart';
 import '../../core/themes/motion.dart';
 import '../../core/themes/theme.dart';
@@ -19,9 +21,16 @@ import 'detected_payment_card.dart';
 /// notifications, each waiting to be added or dismissed. Explains and asks
 /// for notification access first.
 class DetectedPaymentsScreen extends StatefulWidget {
-  const DetectedPaymentsScreen({super.key, required this.viewModel});
+  const DetectedPaymentsScreen({
+    super.key,
+    required this.viewModel,
+    required this.walletsViewModel,
+  });
 
   final DetectedPaymentsViewModel viewModel;
+
+  /// Moves the money for a cash withdrawal.
+  final WalletsViewModel walletsViewModel;
 
   @override
   State<DetectedPaymentsScreen> createState() => _DetectedPaymentsScreenState();
@@ -42,11 +51,26 @@ class _DetectedPaymentsScreenState extends State<DetectedPaymentsScreen> {
 
   Future<void> _add(DetectedPayment payment) async {
     if (payment.message.kind == MoneyMessageKind.withdrawal) {
-      await context.push(Routes.wallets);
+      await _moveMoney(payment);
       return;
     }
     final saved = await context.push<bool>(Routes.add, extra: payment.message);
     if (saved ?? false) await _remove(payment, added: true);
+  }
+
+  /// Opens Move money filled in from the withdrawal, so the cash can go
+  /// to whichever wallet it went to. The payment leaves the list once
+  /// the money is moved.
+  Future<void> _moveMoney(DetectedPayment payment) async {
+    final wallets = widget.walletsViewModel;
+    if (wallets.isLoading) await wallets.load.execute();
+    if (!mounted) return;
+    final moved = await showTransferSheet(
+      context,
+      viewModel: wallets,
+      prefill: wallets.prefillFor(payment.message),
+    );
+    if (moved) await _remove(payment, added: true);
   }
 
   @override

@@ -86,7 +86,8 @@ class ExportViewModel extends ChangeNotifier {
   Future<Result<void>> _load() async {
     final (transactions, wallets) = await (
       _transactionRepository.getTransactions(),
-      _walletRepository.getWallets(),
+      // Every wallet, so purchases from savings get its name too.
+      _walletRepository.getWallets(includeSavings: true),
     ).wait;
     if (wallets case Ok(:final value)) {
       _walletNames = {for (final w in value) w.id: w.name};

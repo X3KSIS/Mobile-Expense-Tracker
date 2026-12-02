@@ -13,6 +13,7 @@ IconData walletIcon(WalletKind kind) => switch (kind) {
   WalletKind.cash => Icons.payments_outlined,
   WalletKind.mobileMoney => Icons.smartphone_outlined,
   WalletKind.bank => Icons.account_balance_outlined,
+  WalletKind.savings => Icons.savings_outlined,
 };
 
 /// "Cash", "Mobile money" or "Bank".
@@ -20,6 +21,7 @@ String walletKindLabel(WalletKind kind) => switch (kind) {
   WalletKind.cash => 'Cash',
   WalletKind.mobileMoney => 'Mobile money',
   WalletKind.bank => 'Bank',
+  WalletKind.savings => 'Savings',
 };
 
 /// 44px tile with a wallet kind's icon, in the shared coral style.

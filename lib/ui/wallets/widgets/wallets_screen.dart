@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../routing/routes.dart';
 import '../../core/themes/dimens.dart';
 import '../../core/themes/theme.dart';
 import '../../core/ui/empty_state.dart';
@@ -11,6 +13,7 @@ import '../../core/ui/skeleton.dart';
 import '../view_models/wallets_view_model.dart';
 import 'transfer_list.dart';
 import 'transfer_sheet.dart';
+import 'savings_row.dart';
 import 'wallet_list.dart';
 import 'wallet_sheet.dart';
 import 'wallets_total_card.dart';
@@ -102,7 +105,7 @@ class WalletsScreen extends StatelessWidget {
         if (!viewModel.canTransfer) ...[
           const SizedBox(height: Dimens.gapS),
           Text(
-            'Add a second wallet to move money between them.',
+            'Add a second wallet, or set up savings, to move money.',
             style: context.text.caption,
             textAlign: TextAlign.center,
           ),
@@ -119,6 +122,11 @@ class WalletsScreen extends StatelessWidget {
           period: period,
           onWalletTap: (wallet) =>
               showWalletSheet(context, viewModel: viewModel, wallet: wallet),
+        ),
+        const SizedBox(height: Dimens.gapM),
+        SavingsRow(
+          isSetUp: viewModel.savingsWallet != null,
+          onTap: () => context.push(Routes.savings),
         ),
         const SizedBox(height: Dimens.sectionGap + Dimens.gapS),
         const _Heading(

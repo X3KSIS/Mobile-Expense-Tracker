@@ -19,6 +19,10 @@ abstract final class Routes {
   static const String recurring = '/recurring';
   static const String categoryTrend = '/category';
   static const String wallets = '/wallets';
+
+  /// The locked savings wallet (set up on first visit).
+  static const String savings = '/savings';
+  static const String wishlist = '/wishlist';
   static const String preferences = '/preferences';
   static const String categories = '/categories';
   static const String export = '/export';

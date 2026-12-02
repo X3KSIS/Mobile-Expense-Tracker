@@ -10,11 +10,12 @@ import '../../../utils/result.dart';
 /// Extends [ChangeNotifier] and notifies after every change. Balances are
 /// worked out with `WalletBalance.compute`.
 abstract class WalletRepository extends ChangeNotifier {
-  /// All wallets in the user's order.
-  Future<Result<List<Wallet>>> getWallets();
+  /// The everyday wallets in the user's order. The locked savings wallet
+  /// is left out unless [includeSavings].
+  Future<Result<List<Wallet>>> getWallets({bool includeSavings = false});
 
   /// Adds [wallet] when its id is empty, otherwise replaces the wallet
-  /// with the same id.
+  /// with the same id. Refuses a second savings wallet.
   Future<Result<Wallet>> saveWallet(Wallet wallet);
 
   /// All transfers, newest first.

@@ -13,6 +13,7 @@ import '../../../domain/models/transaction.dart';
 import '../../../domain/models/transaction_category.dart';
 import '../../../domain/models/transfer.dart';
 import '../../../domain/models/wallet.dart';
+import '../../../domain/models/wish_item.dart';
 import 'app_database.dart';
 
 /// Converts database rows to domain models and back. Writes made here are
@@ -282,6 +283,35 @@ extension PriceRecordToRow on PriceRecord {
         quantity: Value(quantity),
         unit: Value(unit),
         recordedAt: date,
+        transactionId: Value(transactionId),
+        modifiedAt: modifiedAt,
+        dirty: const Value(true),
+      );
+}
+
+extension WishItemRowMapping on WishItemRow {
+  WishItem toDomain() => WishItem(
+    id: id,
+    name: name,
+    price: price,
+    icon: icon,
+    note: note,
+    addedAt: addedAt,
+    boughtAt: boughtAt,
+    transactionId: transactionId,
+  );
+}
+
+extension WishItemToRow on WishItem {
+  WishItemsCompanion toCompanion({required DateTime modifiedAt}) =>
+      WishItemsCompanion.insert(
+        id: id,
+        name: name,
+        price: price,
+        icon: Value(icon),
+        note: Value(note),
+        addedAt: addedAt,
+        boughtAt: Value(boughtAt),
         transactionId: Value(transactionId),
         modifiedAt: modifiedAt,
         dirty: const Value(true),

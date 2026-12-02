@@ -56,7 +56,11 @@ import '../ui/search/view_models/search_view_model.dart';
 import '../ui/search/widgets/search_screen.dart';
 import '../ui/splash/view_models/splash_view_model.dart';
 import '../ui/splash/widgets/splash_screen.dart';
+import '../ui/savings/view_models/savings_view_model.dart';
+import '../ui/savings/widgets/savings_screen.dart';
 import '../ui/wallets/view_models/wallets_view_model.dart';
+import '../ui/wishlist/view_models/wishlist_view_model.dart';
+import '../ui/wishlist/widgets/wishlist_screen.dart';
 import '../ui/wallets/widgets/wallets_screen.dart';
 import '../ui/notifications/view_models/notification_settings_view_model.dart';
 import '../ui/notifications/view_models/notifications_view_model.dart';
@@ -260,12 +264,26 @@ GoRouter router(AuthRepository authRepository) {
       GoRoute(
         path: Routes.detectedPayments,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => ChangeNotifierProvider(
-          create: (context) =>
-              DetectedPaymentsViewModel(repository: context.read()),
+        builder: (context, state) => MultiProvider(
+          providers: [
+            ChangeNotifierProvider(
+              create: (context) =>
+                  DetectedPaymentsViewModel(repository: context.read()),
+            ),
+            // For recording a cash withdrawal as money moved.
+            ChangeNotifierProvider(
+              create: (context) => WalletsViewModel(
+                walletRepository: context.read(),
+                transactionRepository: context.read(),
+                categoryRepository: context.read(),
+                settingsRepository: context.read(),
+              ),
+            ),
+          ],
           child: Builder(
             builder: (context) => DetectedPaymentsScreen(
               viewModel: context.read<DetectedPaymentsViewModel>(),
+              walletsViewModel: context.read<WalletsViewModel>(),
             ),
           ),
         ),
@@ -421,6 +439,39 @@ GoRouter router(AuthRepository authRepository) {
           child: Builder(
             builder: (context) =>
                 WalletsScreen(viewModel: context.read<WalletsViewModel>()),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: Routes.savings,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (context) => SavingsViewModel(
+            walletRepository: context.read(),
+            transactionRepository: context.read(),
+            appLockRepository: context.read(),
+            wishlistRepository: context.read(),
+          ),
+          child: Builder(
+            builder: (context) =>
+                SavingsScreen(viewModel: context.read<SavingsViewModel>()),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: Routes.wishlist,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (context) => WishlistViewModel(
+            wishlistRepository: context.read(),
+            walletRepository: context.read(),
+            transactionRepository: context.read(),
+            categoryRepository: context.read(),
+            appLockRepository: context.read(),
+          ),
+          child: Builder(
+            builder: (context) =>
+                WishlistScreen(viewModel: context.read<WishlistViewModel>()),
           ),
         ),
       ),

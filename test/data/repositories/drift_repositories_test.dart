@@ -117,6 +117,35 @@ void main() {
       expect(_ok(await repo.getWallets()).map((w) => w.name), ['Cash', 'MoMo']);
     });
 
+    test('keep the savings wallet apart, and only one of it', () async {
+      final savings = _ok(
+        await repo.saveWallet(
+          const Wallet(
+            id: '',
+            name: 'Savings',
+            kind: WalletKind.savings,
+            openingBalance: 300,
+          ),
+        ),
+      );
+      expect(_ok(await repo.getWallets()).map((w) => w.name), ['Cash']);
+      expect(
+        _ok(await repo.getWallets(includeSavings: true)).map((w) => w.id),
+        ['w-cash', savings.id],
+      );
+      expect(
+        await repo.saveWallet(
+          const Wallet(id: '', name: 'Again', kind: WalletKind.savings),
+        ),
+        isA<Error<Wallet>>(),
+      );
+      // Editing the one there is still works.
+      expect(
+        await repo.saveWallet(savings.copyWith(name: 'My savings')),
+        isA<Ok<Wallet>>(),
+      );
+    });
+
     test('transfers need two different wallets', () async {
       final same = Transfer(
         id: '',

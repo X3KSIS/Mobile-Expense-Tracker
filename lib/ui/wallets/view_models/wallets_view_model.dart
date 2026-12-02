@@ -5,6 +5,7 @@ import '../../../data/repositories/settings/settings_repository.dart';
 import '../../../data/repositories/transaction/transaction_repository.dart';
 import '../../../data/repositories/wallet/wallet_repository.dart';
 import '../../../domain/models/carry_over.dart';
+import '../../../domain/models/money_message.dart';
 import '../../../domain/models/pay_cycle.dart';
 import '../../../domain/models/transaction.dart';
 import '../../../domain/models/transaction_category.dart';
@@ -36,6 +37,16 @@ typedef TransferInput = ({
 
 /// A transfer with its wallets' names, for the list.
 typedef TransferEntry = ({Transfer transfer, String from, String to});
+
+/// What the transfer sheet starts with, e.g. read from a cash withdrawal
+/// message. Null values keep the sheet's defaults.
+typedef TransferPrefill = ({
+  String? fromWalletId,
+  String? toWalletId,
+  double? amount,
+  double? fee,
+  String? note,
+});
 
 /// State for the Wallets page: each wallet's balance and what was spent
 /// from it this pay cycle (charges too), the total, what the last cycle
@@ -78,6 +89,7 @@ class WalletsViewModel extends ChangeNotifier {
   static const String feesCategoryId = 'c-fees';
 
   List<WalletBalance> _balances = const [];
+  Wallet? _savings;
   List<TransferEntry> _transfers = const [];
   Map<String, WalletSpending> _spending = const {};
   CarryOver? _carryOver;
@@ -89,7 +101,15 @@ class WalletsViewModel extends ChangeNotifier {
 
   double get total => WalletBalance.total(_balances);
 
+  /// The everyday wallets (the savings wallet is kept apart).
   List<Wallet> get wallets => [for (final b in _balances) b.wallet];
+
+  /// The locked savings wallet, once the user has set one up. Its balance
+  /// stays out of this page.
+  Wallet? get savingsWallet => _savings;
+
+  /// Where money can be moved: every wallet, savings last.
+  List<Wallet> get transferTargets => [...wallets, ?_savings];
 
   /// The pay cycle the spending covers (today's).
   PayCycle get cycle =>
@@ -122,8 +142,36 @@ class WalletsViewModel extends ChangeNotifier {
 
   bool get hasError => load.error && !_loaded;
 
-  /// Moving money needs at least two wallets.
-  bool get canTransfer => _balances.length >= 2;
+  /// Moving money needs at least two wallets (savings counts).
+  bool get canTransfer => transferTargets.length >= 2;
+
+  /// The transfer [message] describes: from the wallet it came from (by
+  /// name, else by kind) to Cash for a withdrawal, with its amount and
+  /// charge.
+  TransferPrefill prefillFor(MoneyMessage message) {
+    final everyday = wallets;
+    final provider = message.provider?.toLowerCase();
+    bool named(Wallet w) {
+      final name = w.name.toLowerCase();
+      return provider != null &&
+          (name.contains(provider) || provider.contains(name));
+    }
+
+    final from =
+        everyday.where(named).firstOrNull ??
+        everyday.where((w) => w.kind == message.providerKind).firstOrNull;
+    final to = everyday
+        .where((w) => w.kind == WalletKind.cash && w.id != from?.id)
+        .firstOrNull;
+    final provided = message.provider;
+    return (
+      fromWalletId: from?.id,
+      toWalletId: to?.id,
+      amount: message.amount,
+      fee: message.fee,
+      note: provided == null ? null : '$provided withdrawal',
+    );
+  }
 
   String? validateName(String? value) =>
       (value ?? '').trim().isEmpty ? 'Give the wallet a name' : null;
@@ -153,22 +201,32 @@ class WalletsViewModel extends ChangeNotifier {
 
   Future<Result<void>> _load() async {
     final results = await (
-      _walletRepository.getWallets(),
+      _walletRepository.getWallets(includeSavings: true),
       _transactionRepository.getTransactions(),
       _walletRepository.getTransfers(),
       _categoryRepository.getCategories(type: TransactionType.expense),
     ).wait;
     switch (results) {
       case (
-        Ok(value: final wallets),
+        Ok(value: final all),
         Ok(value: final transactions),
         Ok(value: final transfers),
         Ok(value: final categories),
       ):
+        _savings = all.where((w) => w.isSavings).firstOrNull;
+        final wallets = [
+          for (final w in all)
+            if (!w.isSavings) w,
+        ];
         _balances = WalletBalance.compute(wallets, transactions, transfers);
         final names = {for (final w in wallets) w.id: w.name};
+        final savingsId = _savings?.id;
+        // Money moved in or out of savings shows on the Savings page only.
+        final everyday = transfers.where(
+          (t) => t.fromWalletId != savingsId && t.toWalletId != savingsId,
+        );
         _transfers = [
-          for (final t in transfers.take(recentTransferLimit))
+          for (final t in everyday.take(recentTransferLimit))
             (
               transfer: t,
               from: names[t.fromWalletId] ?? 'Removed wallet',

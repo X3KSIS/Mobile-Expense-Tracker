@@ -165,6 +165,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
           onTap: () => context.push(Routes.bills),
         ),
         ProfileMenuItem(
+          icon: Icons.savings_outlined,
+          title: 'Savings',
+          subtitle: 'Locked with your fingerprint or PIN',
+          onTap: () => context.push(Routes.savings),
+        ),
+        ProfileMenuItem(
+          icon: Icons.redeem_outlined,
+          title: 'Wishlist',
+          subtitle: 'What you are saving up for',
+          onTap: () => context.push(Routes.wishlist),
+        ),
+        ProfileMenuItem(
           icon: Icons.shopping_cart_outlined,
           title: 'Shopping list',
           subtitle: 'What to buy, then record the trip',

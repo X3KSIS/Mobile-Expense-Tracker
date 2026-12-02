@@ -35,7 +35,7 @@ class Wallets extends Table with SyncColumns {
   TextColumn get id => text()();
   TextColumn get name => text()();
 
-  /// `cash`, `mobileMoney` or `bank`.
+  /// `cash`, `mobileMoney`, `bank` or `savings`.
   TextColumn get kind => text()();
   RealColumn get openingBalance => real().withDefault(const Constant(0))();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
@@ -145,6 +145,24 @@ class PriceRecords extends Table with SyncColumns {
   DateTimeColumn get recordedAt => dateTime()();
 
   /// The shopping trip's expense, when known.
+  TextColumn get transactionId => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Things the user is saving up for.
+@DataClassName('WishItemRow')
+class WishItems extends Table with SyncColumns {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  RealColumn get price => real()();
+  TextColumn get icon => text().withDefault(const Constant('wish'))();
+  TextColumn get note => text().nullable()();
+  DateTimeColumn get addedAt => dateTime()();
+  DateTimeColumn get boughtAt => dateTime().nullable()();
+
+  /// The expense recorded when it was bought.
   TextColumn get transactionId => text().nullable()();
 
   @override
@@ -285,6 +303,7 @@ class SyncCursors extends Table {
     Bills,
     GroceryItems,
     PriceRecords,
+    WishItems,
     DetectedPayments,
     AccountLinks,
     Profiles,
@@ -296,7 +315,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'expense_tracker'));
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -342,6 +361,9 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(groceryItems);
         await m.createTable(priceRecords);
       }
+      if (from < 12) {
+        await m.createTable(wishItems);
+      }
     },
   );
 
@@ -360,6 +382,7 @@ class AppDatabase extends _$AppDatabase {
     bills,
     groceryItems,
     priceRecords,
+    wishItems,
     detectedPayments,
     accountLinks,
   ];

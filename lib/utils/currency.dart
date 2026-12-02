@@ -45,6 +45,10 @@ MoneyParts splitMoney(double amount) {
   );
 }
 
+/// [amount] as typed into an amount field: `1000` or `8.50`.
+String formatAmountInput(double amount) =>
+    amount.toStringAsFixed(amount % 1 == 0 ? 0 : 2);
+
 /// Parses what the user typed in an amount field, e.g. `1,250.50`.
 /// Returns null when it is empty or not a number.
 double? parseAmount(String text) {

@@ -30,6 +30,8 @@ import '../data/repositories/transaction/transaction_repository.dart';
 import '../data/repositories/transaction/transaction_repository_drift.dart';
 import '../data/repositories/wallet/wallet_repository.dart';
 import '../data/repositories/wallet/wallet_repository_drift.dart';
+import '../data/repositories/wishlist/wishlist_repository.dart';
+import '../data/repositories/wishlist/wishlist_repository_drift.dart';
 import '../data/services/connectivity_service.dart';
 import '../data/services/database/app_database.dart';
 import '../data/services/supabase/supabase_config.dart';
@@ -103,6 +105,9 @@ Future<List<SingleChildWidget>> createProviders(SupabaseConfig config) async {
     ),
     ChangeNotifierProvider<WalletRepository>(
       create: (_) => WalletRepositoryDrift(db),
+    ),
+    ChangeNotifierProvider<WishlistRepository>(
+      create: (_) => WishlistRepositoryDrift(db),
     ),
     // Reads the phone's notifications (Android only).
     ChangeNotifierProvider<DetectedPaymentRepository>(

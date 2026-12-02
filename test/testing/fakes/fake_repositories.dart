@@ -25,6 +25,8 @@ import 'package:flutter_expensetracker/data/repositories/transaction/transaction
 import 'package:flutter_expensetracker/data/repositories/wallet/wallet_repository.dart';
 import 'package:flutter_expensetracker/data/repositories/wallet/wallet_repository_local_fake.dart';
 import 'package:flutter_expensetracker/data/repositories/sync/sync_repository.dart';
+import 'package:flutter_expensetracker/data/repositories/wishlist/wishlist_repository.dart';
+import 'package:flutter_expensetracker/data/repositories/wishlist/wishlist_repository_local_fake.dart';
 
 import 'fake_sync_repository.dart';
 
@@ -92,6 +94,9 @@ List<SingleChildWidget> instantAppProviders({bool signedIn = false}) => [
   ),
   ChangeNotifierProvider<WalletRepository>(
     create: (_) => instantWalletRepository(),
+  ),
+  ChangeNotifierProvider<WishlistRepository>(
+    create: (_) => WishlistRepositoryLocalFake(),
   ),
   ChangeNotifierProvider<DetectedPaymentRepository>(
     create: (_) => DetectedPaymentRepositoryLocalFake(incoming: sampleMessages),

@@ -46,9 +46,11 @@ class WalletRepositoryLocalFake extends WalletRepository {
   int _nextId = 1;
 
   @override
-  Future<Result<List<Wallet>>> getWallets() async {
+  Future<Result<List<Wallet>>> getWallets({bool includeSavings = false}) async {
     await Future<void>.delayed(delay);
-    return Result.ok(List.unmodifiable(_wallets));
+    return Result.ok(
+      List.unmodifiable(_wallets.where((w) => includeSavings || !w.isSavings)),
+    );
   }
 
   @override
@@ -62,6 +64,10 @@ class WalletRepositoryLocalFake extends WalletRepository {
             openingBalance: wallet.openingBalance,
           )
         : wallet;
+    if (saved.isSavings &&
+        _wallets.any((w) => w.isSavings && w.id != saved.id)) {
+      return Result.error(Exception('There is a savings wallet already'));
+    }
     final index = _wallets.indexWhere((w) => w.id == saved.id);
     if (index == -1) {
       _wallets.add(saved);

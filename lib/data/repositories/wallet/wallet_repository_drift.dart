@@ -37,10 +37,15 @@ class WalletRepositoryDrift extends WalletRepository with TableWatcher {
           .get();
 
   @override
-  Future<Result<List<Wallet>>> getWallets() => guard(() async {
-    await _seedIfEmpty();
-    return [for (final r in await _rows()) r.toDomain()];
-  });
+  Future<Result<List<Wallet>>> getWallets({bool includeSavings = false}) =>
+      guard(() async {
+        await _seedIfEmpty();
+        return [
+          for (final r in await _rows())
+            if (includeSavings || r.kind != WalletKind.savings.name)
+              r.toDomain(),
+        ];
+      });
 
   /// A new device has the Cash wallet before its first sync. Seeded as
   /// old and clean, so the server's copy wins.
@@ -61,6 +66,8 @@ class WalletRepositoryDrift extends WalletRepository with TableWatcher {
 
   @override
   Future<Result<Wallet>> saveWallet(Wallet wallet) => guard(() async {
+    // Cash comes first even when the first wallet saved here is another.
+    await _seedIfEmpty();
     final saved = wallet.id.isEmpty
         ? Wallet(
             id: newId(),
@@ -69,6 +76,13 @@ class WalletRepositoryDrift extends WalletRepository with TableWatcher {
             openingBalance: wallet.openingBalance,
           )
         : wallet;
+    if (saved.isSavings) {
+      final others = await _rows();
+      final taken = others.any(
+        (r) => r.kind == WalletKind.savings.name && r.id != saved.id,
+      );
+      if (taken) throw Exception('There is a savings wallet already');
+    }
     final existing = await (_db.select(
       _db.wallets,
     )..where((w) => w.id.equals(saved.id))).getSingleOrNull();

@@ -5,6 +5,11 @@ enum WalletKind {
   /// MTN MoMo, Airtel Money, Zamtel Kwacha.
   mobileMoney,
   bank,
+
+  /// The savings wallet: at most one, set up by the user, opened only
+  /// with the phone's fingerprint or screen lock. Left out of everyday
+  /// totals and pickers.
+  savings,
 }
 
 /// A place money is kept: cash, a mobile money account or a bank account.
@@ -28,6 +33,9 @@ class Wallet {
   /// What the wallet held when tracking started. Can be negative for an
   /// overdraft.
   final double openingBalance;
+
+  /// Whether this is the locked savings wallet.
+  bool get isSavings => kind == WalletKind.savings;
 
   Wallet copyWith({String? name, WalletKind? kind, double? openingBalance}) =>
       Wallet(

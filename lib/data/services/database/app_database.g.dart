@@ -798,7 +798,7 @@ class WalletRow extends DataClass implements Insertable<WalletRow> {
   final String id;
   final String name;
 
-  /// `cash`, `mobileMoney` or `bank`.
+  /// `cash`, `mobileMoney`, `bank` or `savings`.
   final String kind;
   final double openingBalance;
   final int sortOrder;
@@ -5099,6 +5099,669 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecordRow> {
   }
 }
 
+class $WishItemsTable extends WishItems
+    with TableInfo<$WishItemsTable, WishItemRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WishItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _modifiedAtMeta = const VerificationMeta(
+    'modifiedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> modifiedAt = GeneratedColumn<DateTime>(
+    'modified_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _dirtyMeta = const VerificationMeta('dirty');
+  @override
+  late final GeneratedColumn<bool> dirty = GeneratedColumn<bool>(
+    'dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _priceMeta = const VerificationMeta('price');
+  @override
+  late final GeneratedColumn<double> price = GeneratedColumn<double>(
+    'price',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+    'icon',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('wish'),
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _addedAtMeta = const VerificationMeta(
+    'addedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> addedAt = GeneratedColumn<DateTime>(
+    'added_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _boughtAtMeta = const VerificationMeta(
+    'boughtAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> boughtAt = GeneratedColumn<DateTime>(
+    'bought_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _transactionIdMeta = const VerificationMeta(
+    'transactionId',
+  );
+  @override
+  late final GeneratedColumn<String> transactionId = GeneratedColumn<String>(
+    'transaction_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    modifiedAt,
+    deleted,
+    dirty,
+    id,
+    name,
+    price,
+    icon,
+    note,
+    addedAt,
+    boughtAt,
+    transactionId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'wish_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<WishItemRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('modified_at')) {
+      context.handle(
+        _modifiedAtMeta,
+        modifiedAt.isAcceptableOrUnknown(data['modified_at']!, _modifiedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_modifiedAtMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('dirty')) {
+      context.handle(
+        _dirtyMeta,
+        dirty.isAcceptableOrUnknown(data['dirty']!, _dirtyMeta),
+      );
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('price')) {
+      context.handle(
+        _priceMeta,
+        price.isAcceptableOrUnknown(data['price']!, _priceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_priceMeta);
+    }
+    if (data.containsKey('icon')) {
+      context.handle(
+        _iconMeta,
+        icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('added_at')) {
+      context.handle(
+        _addedAtMeta,
+        addedAt.isAcceptableOrUnknown(data['added_at']!, _addedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_addedAtMeta);
+    }
+    if (data.containsKey('bought_at')) {
+      context.handle(
+        _boughtAtMeta,
+        boughtAt.isAcceptableOrUnknown(data['bought_at']!, _boughtAtMeta),
+      );
+    }
+    if (data.containsKey('transaction_id')) {
+      context.handle(
+        _transactionIdMeta,
+        transactionId.isAcceptableOrUnknown(
+          data['transaction_id']!,
+          _transactionIdMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  WishItemRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return WishItemRow(
+      modifiedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}modified_at'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      dirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}dirty'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      price: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}price'],
+      )!,
+      icon: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      addedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}added_at'],
+      )!,
+      boughtAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}bought_at'],
+      ),
+      transactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transaction_id'],
+      ),
+    );
+  }
+
+  @override
+  $WishItemsTable createAlias(String alias) {
+    return $WishItemsTable(attachedDatabase, alias);
+  }
+}
+
+class WishItemRow extends DataClass implements Insertable<WishItemRow> {
+  /// When the user made the change. The later edit wins on sync.
+  final DateTime modifiedAt;
+
+  /// Deleted rows are kept, marked, until the deletion has synced.
+  final bool deleted;
+
+  /// Changed here and not yet sent to the server.
+  final bool dirty;
+  final String id;
+  final String name;
+  final double price;
+  final String icon;
+  final String? note;
+  final DateTime addedAt;
+  final DateTime? boughtAt;
+
+  /// The expense recorded when it was bought.
+  final String? transactionId;
+  const WishItemRow({
+    required this.modifiedAt,
+    required this.deleted,
+    required this.dirty,
+    required this.id,
+    required this.name,
+    required this.price,
+    required this.icon,
+    this.note,
+    required this.addedAt,
+    this.boughtAt,
+    this.transactionId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['modified_at'] = Variable<DateTime>(modifiedAt);
+    map['deleted'] = Variable<bool>(deleted);
+    map['dirty'] = Variable<bool>(dirty);
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['price'] = Variable<double>(price);
+    map['icon'] = Variable<String>(icon);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['added_at'] = Variable<DateTime>(addedAt);
+    if (!nullToAbsent || boughtAt != null) {
+      map['bought_at'] = Variable<DateTime>(boughtAt);
+    }
+    if (!nullToAbsent || transactionId != null) {
+      map['transaction_id'] = Variable<String>(transactionId);
+    }
+    return map;
+  }
+
+  WishItemsCompanion toCompanion(bool nullToAbsent) {
+    return WishItemsCompanion(
+      modifiedAt: Value(modifiedAt),
+      deleted: Value(deleted),
+      dirty: Value(dirty),
+      id: Value(id),
+      name: Value(name),
+      price: Value(price),
+      icon: Value(icon),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      addedAt: Value(addedAt),
+      boughtAt: boughtAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(boughtAt),
+      transactionId: transactionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(transactionId),
+    );
+  }
+
+  factory WishItemRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return WishItemRow(
+      modifiedAt: serializer.fromJson<DateTime>(json['modifiedAt']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      dirty: serializer.fromJson<bool>(json['dirty']),
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      price: serializer.fromJson<double>(json['price']),
+      icon: serializer.fromJson<String>(json['icon']),
+      note: serializer.fromJson<String?>(json['note']),
+      addedAt: serializer.fromJson<DateTime>(json['addedAt']),
+      boughtAt: serializer.fromJson<DateTime?>(json['boughtAt']),
+      transactionId: serializer.fromJson<String?>(json['transactionId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'modifiedAt': serializer.toJson<DateTime>(modifiedAt),
+      'deleted': serializer.toJson<bool>(deleted),
+      'dirty': serializer.toJson<bool>(dirty),
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'price': serializer.toJson<double>(price),
+      'icon': serializer.toJson<String>(icon),
+      'note': serializer.toJson<String?>(note),
+      'addedAt': serializer.toJson<DateTime>(addedAt),
+      'boughtAt': serializer.toJson<DateTime?>(boughtAt),
+      'transactionId': serializer.toJson<String?>(transactionId),
+    };
+  }
+
+  WishItemRow copyWith({
+    DateTime? modifiedAt,
+    bool? deleted,
+    bool? dirty,
+    String? id,
+    String? name,
+    double? price,
+    String? icon,
+    Value<String?> note = const Value.absent(),
+    DateTime? addedAt,
+    Value<DateTime?> boughtAt = const Value.absent(),
+    Value<String?> transactionId = const Value.absent(),
+  }) => WishItemRow(
+    modifiedAt: modifiedAt ?? this.modifiedAt,
+    deleted: deleted ?? this.deleted,
+    dirty: dirty ?? this.dirty,
+    id: id ?? this.id,
+    name: name ?? this.name,
+    price: price ?? this.price,
+    icon: icon ?? this.icon,
+    note: note.present ? note.value : this.note,
+    addedAt: addedAt ?? this.addedAt,
+    boughtAt: boughtAt.present ? boughtAt.value : this.boughtAt,
+    transactionId: transactionId.present
+        ? transactionId.value
+        : this.transactionId,
+  );
+  WishItemRow copyWithCompanion(WishItemsCompanion data) {
+    return WishItemRow(
+      modifiedAt: data.modifiedAt.present
+          ? data.modifiedAt.value
+          : this.modifiedAt,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      dirty: data.dirty.present ? data.dirty.value : this.dirty,
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      price: data.price.present ? data.price.value : this.price,
+      icon: data.icon.present ? data.icon.value : this.icon,
+      note: data.note.present ? data.note.value : this.note,
+      addedAt: data.addedAt.present ? data.addedAt.value : this.addedAt,
+      boughtAt: data.boughtAt.present ? data.boughtAt.value : this.boughtAt,
+      transactionId: data.transactionId.present
+          ? data.transactionId.value
+          : this.transactionId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WishItemRow(')
+          ..write('modifiedAt: $modifiedAt, ')
+          ..write('deleted: $deleted, ')
+          ..write('dirty: $dirty, ')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('price: $price, ')
+          ..write('icon: $icon, ')
+          ..write('note: $note, ')
+          ..write('addedAt: $addedAt, ')
+          ..write('boughtAt: $boughtAt, ')
+          ..write('transactionId: $transactionId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    modifiedAt,
+    deleted,
+    dirty,
+    id,
+    name,
+    price,
+    icon,
+    note,
+    addedAt,
+    boughtAt,
+    transactionId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WishItemRow &&
+          other.modifiedAt == this.modifiedAt &&
+          other.deleted == this.deleted &&
+          other.dirty == this.dirty &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.price == this.price &&
+          other.icon == this.icon &&
+          other.note == this.note &&
+          other.addedAt == this.addedAt &&
+          other.boughtAt == this.boughtAt &&
+          other.transactionId == this.transactionId);
+}
+
+class WishItemsCompanion extends UpdateCompanion<WishItemRow> {
+  final Value<DateTime> modifiedAt;
+  final Value<bool> deleted;
+  final Value<bool> dirty;
+  final Value<String> id;
+  final Value<String> name;
+  final Value<double> price;
+  final Value<String> icon;
+  final Value<String?> note;
+  final Value<DateTime> addedAt;
+  final Value<DateTime?> boughtAt;
+  final Value<String?> transactionId;
+  final Value<int> rowid;
+  const WishItemsCompanion({
+    this.modifiedAt = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.price = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.note = const Value.absent(),
+    this.addedAt = const Value.absent(),
+    this.boughtAt = const Value.absent(),
+    this.transactionId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  WishItemsCompanion.insert({
+    required DateTime modifiedAt,
+    this.deleted = const Value.absent(),
+    this.dirty = const Value.absent(),
+    required String id,
+    required String name,
+    required double price,
+    this.icon = const Value.absent(),
+    this.note = const Value.absent(),
+    required DateTime addedAt,
+    this.boughtAt = const Value.absent(),
+    this.transactionId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : modifiedAt = Value(modifiedAt),
+       id = Value(id),
+       name = Value(name),
+       price = Value(price),
+       addedAt = Value(addedAt);
+  static Insertable<WishItemRow> custom({
+    Expression<DateTime>? modifiedAt,
+    Expression<bool>? deleted,
+    Expression<bool>? dirty,
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<double>? price,
+    Expression<String>? icon,
+    Expression<String>? note,
+    Expression<DateTime>? addedAt,
+    Expression<DateTime>? boughtAt,
+    Expression<String>? transactionId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (modifiedAt != null) 'modified_at': modifiedAt,
+      if (deleted != null) 'deleted': deleted,
+      if (dirty != null) 'dirty': dirty,
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (price != null) 'price': price,
+      if (icon != null) 'icon': icon,
+      if (note != null) 'note': note,
+      if (addedAt != null) 'added_at': addedAt,
+      if (boughtAt != null) 'bought_at': boughtAt,
+      if (transactionId != null) 'transaction_id': transactionId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  WishItemsCompanion copyWith({
+    Value<DateTime>? modifiedAt,
+    Value<bool>? deleted,
+    Value<bool>? dirty,
+    Value<String>? id,
+    Value<String>? name,
+    Value<double>? price,
+    Value<String>? icon,
+    Value<String?>? note,
+    Value<DateTime>? addedAt,
+    Value<DateTime?>? boughtAt,
+    Value<String?>? transactionId,
+    Value<int>? rowid,
+  }) {
+    return WishItemsCompanion(
+      modifiedAt: modifiedAt ?? this.modifiedAt,
+      deleted: deleted ?? this.deleted,
+      dirty: dirty ?? this.dirty,
+      id: id ?? this.id,
+      name: name ?? this.name,
+      price: price ?? this.price,
+      icon: icon ?? this.icon,
+      note: note ?? this.note,
+      addedAt: addedAt ?? this.addedAt,
+      boughtAt: boughtAt ?? this.boughtAt,
+      transactionId: transactionId ?? this.transactionId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (modifiedAt.present) {
+      map['modified_at'] = Variable<DateTime>(modifiedAt.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (dirty.present) {
+      map['dirty'] = Variable<bool>(dirty.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (price.present) {
+      map['price'] = Variable<double>(price.value);
+    }
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (addedAt.present) {
+      map['added_at'] = Variable<DateTime>(addedAt.value);
+    }
+    if (boughtAt.present) {
+      map['bought_at'] = Variable<DateTime>(boughtAt.value);
+    }
+    if (transactionId.present) {
+      map['transaction_id'] = Variable<String>(transactionId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WishItemsCompanion(')
+          ..write('modifiedAt: $modifiedAt, ')
+          ..write('deleted: $deleted, ')
+          ..write('dirty: $dirty, ')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('price: $price, ')
+          ..write('icon: $icon, ')
+          ..write('note: $note, ')
+          ..write('addedAt: $addedAt, ')
+          ..write('boughtAt: $boughtAt, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $DetectedPaymentsTable extends DetectedPayments
     with TableInfo<$DetectedPaymentsTable, DetectedPaymentRow> {
   @override
@@ -7895,6 +8558,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $BillsTable bills = $BillsTable(this);
   late final $GroceryItemsTable groceryItems = $GroceryItemsTable(this);
   late final $PriceRecordsTable priceRecords = $PriceRecordsTable(this);
+  late final $WishItemsTable wishItems = $WishItemsTable(this);
   late final $DetectedPaymentsTable detectedPayments = $DetectedPaymentsTable(
     this,
   );
@@ -7914,6 +8578,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     bills,
     groceryItems,
     priceRecords,
+    wishItems,
     detectedPayments,
     accountLinks,
     profiles,
@@ -10430,6 +11095,331 @@ typedef $$PriceRecordsTableProcessedTableManager =
       PriceRecordRow,
       PrefetchHooks Function()
     >;
+typedef $$WishItemsTableCreateCompanionBuilder = WishItemsCompanion Function({
+  required DateTime modifiedAt,
+  Value<bool> deleted,
+  Value<bool> dirty,
+  required String id,
+  required String name,
+  required double price,
+  Value<String> icon,
+  Value<String?> note,
+  required DateTime addedAt,
+  Value<DateTime?> boughtAt,
+  Value<String?> transactionId,
+  Value<int> rowid,
+});
+typedef $$WishItemsTableUpdateCompanionBuilder = WishItemsCompanion Function({
+  Value<DateTime> modifiedAt,
+  Value<bool> deleted,
+  Value<bool> dirty,
+  Value<String> id,
+  Value<String> name,
+  Value<double> price,
+  Value<String> icon,
+  Value<String?> note,
+  Value<DateTime> addedAt,
+  Value<DateTime?> boughtAt,
+  Value<String?> transactionId,
+  Value<int> rowid,
+});
+
+class $$WishItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $WishItemsTable> {
+  $$WishItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<DateTime> get modifiedAt => $composableBuilder(
+    column: $table.modifiedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get price => $composableBuilder(
+    column: $table.price,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get addedAt => $composableBuilder(
+    column: $table.addedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get boughtAt => $composableBuilder(
+    column: $table.boughtAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get transactionId => $composableBuilder(
+    column: $table.transactionId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$WishItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $WishItemsTable> {
+  $$WishItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<DateTime> get modifiedAt => $composableBuilder(
+    column: $table.modifiedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get price => $composableBuilder(
+    column: $table.price,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get addedAt => $composableBuilder(
+    column: $table.addedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get boughtAt => $composableBuilder(
+    column: $table.boughtAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get transactionId => $composableBuilder(
+    column: $table.transactionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$WishItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $WishItemsTable> {
+  $$WishItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<DateTime> get modifiedAt => $composableBuilder(
+    column: $table.modifiedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<bool> get dirty =>
+      $composableBuilder(column: $table.dirty, builder: (column) => column);
+
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<double> get price =>
+      $composableBuilder(column: $table.price, builder: (column) => column);
+
+  GeneratedColumn<String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get addedAt =>
+      $composableBuilder(column: $table.addedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get boughtAt =>
+      $composableBuilder(column: $table.boughtAt, builder: (column) => column);
+
+  GeneratedColumn<String> get transactionId => $composableBuilder(
+    column: $table.transactionId,
+    builder: (column) => column,
+  );
+}
+
+class $$WishItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $WishItemsTable,
+          WishItemRow,
+          $$WishItemsTableFilterComposer,
+          $$WishItemsTableOrderingComposer,
+          $$WishItemsTableAnnotationComposer,
+          $$WishItemsTableCreateCompanionBuilder,
+          $$WishItemsTableUpdateCompanionBuilder,
+          (
+            WishItemRow,
+            BaseReferences<_$AppDatabase, $WishItemsTable, WishItemRow>,
+          ),
+          WishItemRow,
+          PrefetchHooks Function()
+        > {
+  $$WishItemsTableTableManager(_$AppDatabase db, $WishItemsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$WishItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$WishItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$WishItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<DateTime> modifiedAt = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<double> price = const Value.absent(),
+                Value<String> icon = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime> addedAt = const Value.absent(),
+                Value<DateTime?> boughtAt = const Value.absent(),
+                Value<String?> transactionId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => WishItemsCompanion(
+                modifiedAt: modifiedAt,
+                deleted: deleted,
+                dirty: dirty,
+                id: id,
+                name: name,
+                price: price,
+                icon: icon,
+                note: note,
+                addedAt: addedAt,
+                boughtAt: boughtAt,
+                transactionId: transactionId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required DateTime modifiedAt,
+                Value<bool> deleted = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                required String id,
+                required String name,
+                required double price,
+                Value<String> icon = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                required DateTime addedAt,
+                Value<DateTime?> boughtAt = const Value.absent(),
+                Value<String?> transactionId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => WishItemsCompanion.insert(
+                modifiedAt: modifiedAt,
+                deleted: deleted,
+                dirty: dirty,
+                id: id,
+                name: name,
+                price: price,
+                icon: icon,
+                note: note,
+                addedAt: addedAt,
+                boughtAt: boughtAt,
+                transactionId: transactionId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$WishItemsTable, WishItemRow>(table),
+                  BaseReferences<_$AppDatabase, $WishItemsTable, WishItemRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$WishItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $WishItemsTable,
+      WishItemRow,
+      $$WishItemsTableFilterComposer,
+      $$WishItemsTableOrderingComposer,
+      $$WishItemsTableAnnotationComposer,
+      $$WishItemsTableCreateCompanionBuilder,
+      $$WishItemsTableUpdateCompanionBuilder,
+      (
+        WishItemRow,
+        BaseReferences<_$AppDatabase, $WishItemsTable, WishItemRow>,
+      ),
+      WishItemRow,
+      PrefetchHooks Function()
+    >;
 typedef $$DetectedPaymentsTableCreateCompanionBuilder =
     DetectedPaymentsCompanion Function({
       required DateTime modifiedAt,
@@ -11799,6 +12789,8 @@ class $AppDatabaseManager {
       $$GroceryItemsTableTableManager(_db, _db.groceryItems);
   $$PriceRecordsTableTableManager get priceRecords =>
       $$PriceRecordsTableTableManager(_db, _db.priceRecords);
+  $$WishItemsTableTableManager get wishItems =>
+      $$WishItemsTableTableManager(_db, _db.wishItems);
   $$DetectedPaymentsTableTableManager get detectedPayments =>
       $$DetectedPaymentsTableTableManager(_db, _db.detectedPayments);
   $$AccountLinksTableTableManager get accountLinks =>
