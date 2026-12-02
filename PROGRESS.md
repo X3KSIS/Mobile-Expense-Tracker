@@ -2,7 +2,7 @@
 
 Running log of what has been built and what comes next. Newest session first.
 
-## Start here (29 Nov 2026, end of Session 15)
+## Start here (2 Dec 2026, end of Session 16)
 
 This is where the next session starts.
 
@@ -10,15 +10,17 @@ This is where the next session starts.
 
 ### Where we ended
 
-Session 15 added "carried over from last cycle" on Wallets and receipt scanning on Add transaction (ML Kit, new package `google_mlkit_text_recognition`), and fixed the Android build failing to download the ML Kit model. **Everything is committed and pushed, but neither feature has been confirmed on the phone yet:** the last build attempt failed on the download, and the fix (`maven.google.com` before `google()`) was pushed without a successful build since. No new migrations; all 11 are applied.
+Session 16 worked through the user's list from phone screenshots: budgets with their own names and icons (edit, delete only when nothing was spent this cycle), a large icon picker for categories and budgets, Move money from a cash-withdrawal message to any wallet, the release-build receipt scan fix (R8 keep rules for ML Kit), a tray-notification read fix, and an optional savings wallet locked behind fingerprint or PIN plus a wishlist on Profile. Everything is committed and pushed (last c92b78e before the docs).
 
-**First thing next session:** `cd android; .\gradlew --stop`, then F5. Confirm the build succeeds, then check Wallets (carry-over line) and Add → Scan receipt with a few real receipts (Shoprite, a fuel slip, a restaurant bill). Tune `ReceiptParser` with any that read wrong.
+**Migration 12 (`20261202000000_savings_and_wishlist.sql`) is NOT applied yet.** Until it is, sync shows "Couldn't sync". Apply it first.
+
+**First thing next session:** apply migration 12, then build a release APK and check on the phone: Scan receipt (the release fix), Budgets (add a custom one, rename, change its icon, try deleting one with spending), a withdrawal message → Move money, Profile → Savings set-up and unlock, Wishlist.
 
 ### Where things stand
 
 - **Everything is in a database.** Data is saved on the phone first (Drift, works offline) and synced to Supabase (Postgres with row-level security). Fake repositories exist for tests only.
 - **Sign-in:** Supabase Auth with email or username and a password. Email confirmation and password reset use 8-digit emailed codes (no links), sent through Brevo. Optional fingerprint or PIN app lock.
-- **Quality:** `flutter analyze` clean, 405 tests pass. Pushed to `origin/main` (GitHub `X3KSIS/Mobile-Expense-Tracker`).
+- **Quality:** `flutter analyze` clean, 432 tests pass. Pushed to `origin/main` (GitHub `X3KSIS/Mobile-Expense-Tracker`).
 - **Phone:** TECNO KM7 (`1519137578004351`), Android 15.
 
 ### What the app does
@@ -49,7 +51,7 @@ Session 15 added "carried over from last cycle" on Wallets and receipt scanning 
 ### Backend (Supabase)
 
 - **Project:** "X3KSIS's Project", ref `ambfmaujbnraqiujckoh`, eu-west-1, free plan. Dashboard: https://supabase.com/dashboard/project/ambfmaujbnraqiujckoh
-- **Migrations** (paste a file's *contents* into the SQL Editor, not its path; copying it to the clipboard with `Get-Content -Raw -Encoding UTF8 <file> | Set-Clipboard` is easiest). **All applied:**
+- **Migrations** (paste a file's *contents* into the SQL Editor, not its path; copying it to the clipboard with `Get-Content -Raw -Encoding UTF8 <file> | Set-Clipboard` is easiest). **1 to 11 applied:**
   1. `20261127000000_init.sql`: tables, RLS, `sync_guard`, new-user seeding.
   2. `20261128000000_preferences.sql`.
   3. `20261128010000_profile_photos.sql` (`avatars` bucket).
@@ -61,6 +63,7 @@ Session 15 added "carried over from last cycle" on Wallets and receipt scanning 
   9. `20261129030000_bills.sql`: `bills` and `bill_reminder_minutes`.
   10. `20261129040000_connection_status.sql`: `show_connection_status`.
   11. `20261129050000_groceries.sql`: `grocery_items` and `price_records`.
+  12. `20261202000000_savings_and_wishlist.sql`: wallet kind `savings` (one per user) and `wish_items`. **Not applied yet.**
 - **An unapplied migration breaks all sync** (the app shows "Couldn't sync"). Check a table or column with `curl -H "apikey: <publishable key>" <url>/rest/v1/<table>?select=<col>&limit=1`: PGRST205 or 42703 means missing, 42501 (permission denied) means it exists.
 - **Edge Function** `sign-in-with-username` (`supabase/functions/`), deployed with Verify JWT off.
 - **New tables need explicit grants** (`grant select, insert, update ... to authenticated`): this project grants nothing by default.
@@ -102,6 +105,17 @@ Session 15 added "carried over from last cycle" on Wallets and receipt scanning 
    - **Own email domain** for the code emails (open issue 3).
 2. **Later:** direct MoMo and bank APIs wait for the institutions (the seam is ready).
 3. **Future improvements:** receipt photos on transactions (Supabase Storage; `image_picker` already in; mind the free plan's 1 GB). The user put this off on 29 Nov.
+
+## Session 16: 2 Dec 2026
+
+- **Budgets:** any name and icon; the budget follows an expense category of that name (created if new). Edit renames the category and changes its icon. Delete is refused while money was spent against it this cycle (`BudgetProblem.inUse`).
+- **Icons:** `IconPicker` and `IconField` (`lib/ui/core/ui/`) with a much larger `CategoryIcons` set, used by categories, budgets and the wishlist. Add transaction reloads categories after edits.
+- **Messages:** a cash withdrawal opens Move money filled in from the message (`WalletsViewModel.prefillFor`), to any wallet; the message leaves the list once moved.
+- **Receipt scan in release builds:** R8 renamed the classes ML Kit loads by name, so every scan failed. Keep rules in `android/app/proguard-rules.pro`.
+- **Tray notifications:** the plugin's `getActiveNotifications` throws on a missing `haveExtraPicture`; `NotificationListenerClient.active()` calls the channel directly.
+- **Savings and wishlist:** optional savings wallet (`WalletKind.savings`, one per user), set up by the user from Profile and opened only with the device lock (`/savings`). Wishlist (`/wishlist`, `wish_items` table, `WishlistRepository`) with purchases recorded as expenses. Drift schema bumped; migration 12.
+- Removed a date-dependent "Coming up" check from the navigation test (it failed early in the month).
+- 432 tests, analyze clean.
 
 ## Session 15: 29 Nov 2026 (night)
 
