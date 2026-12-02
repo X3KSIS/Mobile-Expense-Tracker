@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:notification_listener_service/notification_event.dart';
 import 'package:notification_listener_service/notification_listener_service.dart';
 
@@ -39,10 +40,42 @@ class NotificationListenerClient {
       : const Stream.empty();
 
   /// Notifications currently in the tray.
+  ///
+  /// Calls the plugin's channel directly: the plugin's own
+  /// `getActiveNotifications` throws on every tray notification, because
+  /// the list it gets back has no `haveExtraPicture` value and it reads
+  /// that as a non-null bool.
   Future<List<PostedNotification>> active() async {
     if (!isSupported) return const [];
-    final events = await NotificationListenerService.getActiveNotifications();
-    return [for (final e in events) _toPosted(e)];
+    try {
+      final result = await methodeChannel.invokeMethod<List<Object?>>(
+        'getActiveNotifications',
+      );
+      return [
+        for (final item in result ?? const <Object?>[])
+          if (item is Map) fromChannelMap(item),
+      ];
+    } on PlatformException catch (e) {
+      debugPrint('Reading tray notifications failed: $e');
+      return const [];
+    }
+  }
+
+  /// Reads one tray notification as the plugin's Android side sends it.
+  /// Any value may be missing.
+  @visibleForTesting
+  static PostedNotification fromChannelMap(Map<Object?, Object?> map) {
+    final postTime = map['postTime'];
+    final millis = postTime is int ? postTime : 0;
+    return (
+      packageName: map['packageName'] as String? ?? '',
+      title: map['title'] as String? ?? '',
+      content: map['content'] as String? ?? '',
+      postedAt: millis > 0
+          ? DateTime.fromMillisecondsSinceEpoch(millis)
+          : DateTime.now(),
+      removed: false,
+    );
   }
 
   static PostedNotification _toPosted(ServiceNotificationEvent e) => (
