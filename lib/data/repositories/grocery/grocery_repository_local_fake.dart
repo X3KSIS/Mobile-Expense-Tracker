@@ -7,16 +7,47 @@ class GroceryRepositoryLocalFake extends GroceryRepository {
   GroceryRepositoryLocalFake({
     List<GroceryItem> items = const [],
     List<PriceRecord> records = const [],
+    List<ShoppingList> lists = const [],
   }) : _items = [...items],
-       _records = [...records];
+       _records = [...records],
+       _lists = [...lists];
 
   final List<GroceryItem> _items;
+  final List<ShoppingList> _lists;
   final List<PriceRecord> _records;
   int _nextId = 1;
 
   @override
   Future<Result<List<GroceryItem>>> getItems() async =>
       Result.ok([..._items]..sort((a, b) => a.addedAt.compareTo(b.addedAt)));
+
+  @override
+  Future<Result<List<ShoppingList>>> getLists() async => Result.ok(
+    [..._lists]..sort((a, b) => a.createdAt.compareTo(b.createdAt)),
+  );
+
+  @override
+  Future<Result<ShoppingList>> saveList(ShoppingList list) async {
+    final saved = list.id.isEmpty
+        ? list.copyWith(id: 'list-${_nextId++}')
+        : list;
+    final index = _lists.indexWhere((l) => l.id == saved.id);
+    if (index == -1) {
+      _lists.add(saved);
+    } else {
+      _lists[index] = saved;
+    }
+    notifyListeners();
+    return Result.ok(saved);
+  }
+
+  @override
+  Future<Result<void>> deleteList(String id) async {
+    _lists.removeWhere((l) => l.id == id);
+    _items.removeWhere((i) => i.listId == id);
+    notifyListeners();
+    return const Result.ok(null);
+  }
 
   @override
   Future<Result<GroceryItem>> saveItem(GroceryItem item) async {

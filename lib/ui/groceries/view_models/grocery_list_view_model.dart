@@ -24,7 +24,30 @@ typedef FinishInput = ({String shop, String? walletId, String total});
 /// What Finish shopping recorded, for the confirmation.
 typedef FinishedTrip = ({String shop, double total, int prices});
 
-/// State for the shopping list: what's still to buy, what's in the basket
+/// What the list sheet submits: [list] is null for a new list.
+typedef ListInput = ({ShoppingList? list, String name});
+
+/// Why a list change was refused.
+enum ListProblem {
+  /// The name is blank.
+  emptyName,
+
+  /// Another list already has this name.
+  duplicateName,
+}
+
+/// Returned inside `Result.error` when a list change is refused.
+class ListException implements Exception {
+  const ListException(this.problem);
+
+  final ListProblem problem;
+
+  @override
+  String toString() => 'ListException(${problem.name})';
+}
+
+/// State for the shopping lists: the main list and any the user added,
+/// one shown at a time. For the list shown: what's still to buy, what's in the basket
 /// with the prices paid, suggestions from earlier trips, and Finish
 /// shopping, which records the trip as one Groceries expense and keeps
 /// each price for the price tracker. Reloads when the list, prices,
@@ -44,6 +67,8 @@ class GroceryListViewModel extends ChangeNotifier {
     load = Command0<void>(_load)..execute();
     add = Command1<void, AddItemInput>(_add);
     finish = Command1<void, FinishInput>(_finish);
+    saveList = Command1<void, ListInput>(_saveList);
+    deleteList = Command1<void, String>(_deleteList);
   }
 
   final GroceryRepository _groceryRepository;
@@ -59,13 +84,21 @@ class GroceryListViewModel extends ChangeNotifier {
   late final Command1<void, AddItemInput> add;
   late final Command1<void, FinishInput> finish;
 
+  /// Adds a list (and shows it) or renames one.
+  late final Command1<void, ListInput> saveList;
+
+  /// Deletes a list with everything on it, then shows the main list.
+  late final Command1<void, String> deleteList;
+
   /// Units offered next to the quantity.
   static const List<String> units = ['kg', 'g', 'L', 'ml', 'pack'];
 
   /// How many suggestions to show.
   static const int suggestionLimit = 8;
 
-  List<GroceryItem> _items = const [];
+  List<GroceryItem> _all = const [];
+  List<ShoppingList> _lists = const [];
+  String? _listId;
   List<PriceRecord> _records = const [];
   List<Wallet> _wallets = const [];
   TransactionCategory? _groceries;
@@ -76,6 +109,36 @@ class GroceryListViewModel extends ChangeNotifier {
   bool get isLoading => load.running && !_loaded;
 
   bool get hasError => load.error && !_loaded;
+
+  /// The lists added next to the main one, oldest first.
+  List<ShoppingList> get lists => _lists;
+
+  /// The list shown: null for the main list.
+  String? get selectedListId => _listId;
+
+  /// The added list shown, or null for the main list.
+  ShoppingList? get selectedList =>
+      _lists.where((l) => l.id == _listId).firstOrNull;
+
+  /// The name of the list shown.
+  String get selectedName => selectedList?.name ?? ShoppingList.mainName;
+
+  /// Shows the list with [id] (null for the main list).
+  void selectList(String? id) {
+    if (id == _listId) return;
+    _listId = id;
+    _notify();
+  }
+
+  /// Items still to buy on the list with [id] (null for the main list).
+  int toBuyCountOn(String? id) =>
+      _all.where((i) => i.listId == id && !i.checked).length;
+
+  /// The items on the list shown.
+  List<GroceryItem> get _items => [
+    for (final i in _all)
+      if (i.listId == _listId) i,
+  ];
 
   /// Still to buy, in the order added.
   List<GroceryItem> get toBuy => [
@@ -223,12 +286,20 @@ class GroceryListViewModel extends ChangeNotifier {
   }
 
   Future<Result<void>> _load() async {
-    final (items, records, wallets, categories) = await (
+    final (items, lists, records, wallets, categories) = await (
       _groceryRepository.getItems(),
+      _groceryRepository.getLists(),
       _groceryRepository.getPriceRecords(),
       _walletRepository.getWallets(),
       _categoryRepository.getCategories(type: TransactionType.expense),
     ).wait;
+    if (lists case Ok(:final value)) {
+      _lists = value;
+      // The list shown was deleted, e.g. on another phone.
+      if (_listId != null && !value.any((l) => l.id == _listId)) {
+        _listId = null;
+      }
+    }
     if (records case Ok(:final value)) _records = value;
     if (wallets case Ok(:final value)) _wallets = value;
     if (categories case Ok(:final value)) {
@@ -239,7 +310,7 @@ class GroceryListViewModel extends ChangeNotifier {
     }
     switch (items) {
       case Ok(:final value):
-        _items = value;
+        _all = value;
         _loaded = true;
         _notify();
         return const Result.ok(null);
@@ -266,10 +337,17 @@ class GroceryListViewModel extends ChangeNotifier {
     final unit = (input.unit?.trim().isEmpty ?? true) ? null : input.unit;
     final current = switch (await _groceryRepository.getItems()) {
       Ok(:final value) => value,
-      Error() => _items,
+      Error() => _all,
     };
+    final listId = _listId;
     final existing = current
-        .where((i) => !i.checked && i.key == key && i.unit == unit)
+        .where(
+          (i) =>
+              i.listId == listId &&
+              !i.checked &&
+              i.key == key &&
+              i.unit == unit,
+        )
         .firstOrNull;
     final saved = await _groceryRepository.saveItem(
       existing?.copyWith(quantity: existing.quantity + quantity) ??
@@ -279,6 +357,7 @@ class GroceryListViewModel extends ChangeNotifier {
             quantity: quantity,
             unit: unit,
             addedAt: _clock(),
+            listId: listId,
           ),
     );
     return switch (saved) {
@@ -343,6 +422,57 @@ class GroceryListViewModel extends ChangeNotifier {
     return const Result.ok(null);
   }
 
+  /// Form validator for a list's name.
+  String? validateListName(String? value) =>
+      (value ?? '').trim().isEmpty ? 'Give the list a name' : null;
+
+  /// What to tell the user when saving a list fails.
+  static String listMessageFor(Object? error) => switch (error) {
+    ListException(problem: ListProblem.emptyName) => 'Give the list a name.',
+    ListException(problem: ListProblem.duplicateName) =>
+      'You already have a list with that name.',
+    _ => "Couldn't save. Please try again.",
+  };
+
+  Future<Result<void>> _saveList(ListInput input) async {
+    final name = input.name.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (name.isEmpty) {
+      return const Result.error(ListException(ListProblem.emptyName));
+    }
+    final key = name.toLowerCase();
+    final taken =
+        key == ShoppingList.mainName.toLowerCase() ||
+        _lists.any(
+          (l) => l.id != input.list?.id && l.name.toLowerCase() == key,
+        );
+    if (taken) {
+      return const Result.error(ListException(ListProblem.duplicateName));
+    }
+    final saved = await _groceryRepository.saveList(
+      input.list?.copyWith(name: name) ??
+          ShoppingList(id: '', name: name, createdAt: _clock()),
+    );
+    switch (saved) {
+      case Ok(:final value):
+        if (input.list == null) {
+          _listId = value.id;
+          _notify();
+        }
+        return const Result.ok(null);
+      case Error(:final error):
+        return Result.error(error);
+    }
+  }
+
+  Future<Result<void>> _deleteList(String id) async {
+    final result = await _groceryRepository.deleteList(id);
+    if (result case Ok()) {
+      if (_listId == id) _listId = null;
+      _notify();
+    }
+    return result;
+  }
+
   void _notify() {
     if (!_disposed) notifyListeners();
   }
@@ -356,6 +486,8 @@ class GroceryListViewModel extends ChangeNotifier {
     load.dispose();
     add.dispose();
     finish.dispose();
+    saveList.dispose();
+    deleteList.dispose();
     super.dispose();
   }
 }

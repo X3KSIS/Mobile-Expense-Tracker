@@ -18,9 +18,11 @@ import '../view_models/grocery_list_view_model.dart';
 import 'add_item_bar.dart';
 import 'finish_shopping_sheet.dart';
 import 'grocery_rows.dart';
+import 'list_switcher.dart';
+import 'shopping_list_sheet.dart';
 
-/// The shopping list: add what's needed, tick items off at the shop with
-/// what they cost, then Finish shopping to record the trip.
+/// The shopping lists: pick a list, add what's needed, tick items off at
+/// the shop with what they cost, then Finish shopping to record the trip.
 class GroceryListScreen extends StatelessWidget {
   const GroceryListScreen({super.key, required this.viewModel});
 
@@ -51,10 +53,13 @@ class GroceryListScreen extends StatelessWidget {
                         onPressed: () => context.push(Routes.prices),
                       ),
                     ),
+                    const SizedBox(height: Dimens.gapL),
+                    ListSwitcher(viewModel: viewModel),
+                    _EditListAction(viewModel: viewModel),
                     const SizedBox(height: Dimens.sectionGap),
                     AddItemBar(viewModel: viewModel),
                     const SizedBox(height: Dimens.sectionGap),
-                    FadeSwitcher(child: _body()),
+                    FadeSwitcher(child: _body(context)),
                   ],
                 ),
               ),
@@ -69,7 +74,7 @@ class GroceryListScreen extends StatelessWidget {
     );
   }
 
-  Widget _body() {
+  Widget _body(BuildContext context) {
     final vm = viewModel;
     if (vm.isLoading) {
       return const Shimmer(
@@ -88,17 +93,17 @@ class GroceryListScreen extends StatelessWidget {
       );
     }
     if (vm.isEmpty) {
-      return const EmptyState(
-        key: ValueKey('empty'),
+      return EmptyState(
+        key: ValueKey('empty-${vm.selectedListId}'),
         icon: Icons.shopping_cart_outlined,
-        title: 'Your list is empty',
+        title: '${vm.selectedName} is empty',
         message:
             'Add what you need. At the shop, tick items off and enter what '
             'they cost: the prices build your price tracker.',
       );
     }
     return Column(
-      key: const ValueKey('content'),
+      key: ValueKey('content-${vm.selectedListId}'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (vm.toBuy.isNotEmpty) ...[
@@ -137,6 +142,35 @@ class GroceryListScreen extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// "Rename or delete" under the lists, for a list the user added.
+class _EditListAction extends StatelessWidget {
+  const _EditListAction({required this.viewModel});
+
+  final GroceryListViewModel viewModel;
+
+  @override
+  Widget build(BuildContext context) {
+    final list = viewModel.selectedList;
+    return ExpandableSection(
+      expanded: list != null,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: list == null
+              ? null
+              : () => showShoppingListSheet(
+                  context,
+                  viewModel: viewModel,
+                  list: list,
+                ),
+          icon: const Icon(Icons.edit_outlined, size: Dimens.iconSizeSmall),
+          label: const Text('Rename or delete this list'),
+        ),
+      ),
     );
   }
 }

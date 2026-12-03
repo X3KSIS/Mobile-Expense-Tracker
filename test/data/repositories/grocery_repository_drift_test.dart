@@ -105,4 +105,31 @@ void main() {
     await pumpEventQueue();
     expect(notified, greaterThan(0));
   });
+
+  test('lists are added, renamed and deleted with their items', () async {
+    final monthly = (await repo.saveList(
+      ShoppingList(id: '', name: 'Monthly shop', createdAt: now),
+    ) as Ok<ShoppingList>).value;
+    expect(monthly.id, isNotEmpty);
+    await repo.saveItem(
+      GroceryItem(id: '', name: 'Rice', addedAt: now, listId: monthly.id),
+    );
+    await repo.saveItem(GroceryItem(id: '', name: 'Bread', addedAt: now));
+    expect(
+      (await items()).firstWhere((i) => i.name == 'Rice').listId,
+      monthly.id,
+    );
+
+    await repo.saveList(monthly.copyWith(name: 'Month end'));
+    final lists = (await repo.getLists() as Ok<List<ShoppingList>>).value;
+    expect(lists.single.name, 'Month end');
+
+    await repo.deleteList(monthly.id);
+    expect((await repo.getLists() as Ok<List<ShoppingList>>).value, isEmpty);
+    // Only the main list's item is left; the deletions wait to sync.
+    expect((await items()).map((i) => i.name), ['Bread']);
+    final row = await (db.select(db.shoppingLists)).getSingle();
+    expect(row.deleted, isTrue);
+    expect(row.dirty, isTrue);
+  });
 }

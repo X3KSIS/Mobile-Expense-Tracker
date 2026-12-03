@@ -3,11 +3,20 @@ import 'package:flutter/foundation.dart';
 import '../../../domain/models/grocery.dart';
 import '../../../utils/result.dart';
 
-/// Source of truth for the shopping list and the prices paid for items.
+/// Source of truth for the shopping lists and the prices paid for items.
 /// Notifies after every change.
 abstract class GroceryRepository extends ChangeNotifier {
-  /// The shopping list, in the order items were added.
+  /// Items on every list, in the order they were added.
   Future<Result<List<GroceryItem>>> getItems();
+
+  /// The lists added next to the main one, oldest first.
+  Future<Result<List<ShoppingList>>> getLists();
+
+  /// Adds [list] when its id is empty, otherwise renames it.
+  Future<Result<ShoppingList>> saveList(ShoppingList list);
+
+  /// Deletes the list with [id] and every item on it.
+  Future<Result<void>> deleteList(String id);
 
   /// Adds [item] when its id is empty, otherwise replaces the item with
   /// the same id.

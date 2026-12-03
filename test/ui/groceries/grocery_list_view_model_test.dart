@@ -164,4 +164,99 @@ void main() {
     expect(added.amount, 350);
     expect(vm.takeLastTrip()!.prices, 0);
   });
+
+  group('several lists', () {
+    test('a new list is shown and keeps its own items', () async {
+      final (:vm, groceries: _, transactions: _) = build();
+      await vm.load.execute();
+      await vm.add.execute((name: 'Bread', quantity: '', unit: null));
+      await settle();
+
+      await vm.saveList.execute((list: null, name: '  Monthly   shop '));
+      await settle();
+      expect(vm.selectedName, 'Monthly shop');
+      expect(vm.isEmpty, isTrue);
+
+      await vm.add.execute((name: 'Rice', quantity: '10', unit: 'kg'));
+      await vm.add.execute((name: 'Bread', quantity: '', unit: null));
+      await settle();
+      expect(vm.toBuy.map((i) => i.name), ['Rice', 'Bread']);
+      // Bread on another list doesn't add to the main list's line.
+      expect(vm.toBuyCountOn(null), 1);
+      expect(vm.toBuyCountOn(vm.selectedListId), 2);
+
+      vm.selectList(null);
+      expect(vm.selectedName, ShoppingList.mainName);
+      expect(vm.toBuy.map((i) => i.name), ['Bread']);
+    });
+
+    test('names must be new and not blank', () async {
+      final (:vm, groceries: _, transactions: _) = build();
+      await vm.load.execute();
+      await vm.saveList.execute((list: null, name: 'Weekly'));
+      await settle();
+
+      final results = <Object?>[];
+      for (final name in ['', 'weekly', 'Shopping list']) {
+        await vm.saveList.execute((list: null, name: name));
+        results.add((vm.saveList.result as Error).error);
+      }
+      expect(results.map((e) => (e as ListException).problem), [
+        ListProblem.emptyName,
+        ListProblem.duplicateName,
+        ListProblem.duplicateName,
+      ]);
+      expect(vm.lists, hasLength(1));
+    });
+
+    test(
+      'renaming keeps the list; deleting goes back to the main list',
+      () async {
+        final (:vm, :groceries, transactions: _) = build();
+        await vm.load.execute();
+        await vm.saveList.execute((list: null, name: 'Weekly'));
+        await settle();
+        await vm.add.execute((name: 'Milk', quantity: '', unit: null));
+        await settle();
+
+        await vm.saveList.execute((list: vm.selectedList, name: 'Top-up'));
+        await settle();
+        expect(vm.selectedName, 'Top-up');
+
+        await vm.deleteList.execute(vm.selectedListId!);
+        await settle();
+        expect(vm.selectedListId, isNull);
+        expect(vm.lists, isEmpty);
+        final left =
+            (await groceries.getItems() as Ok<List<GroceryItem>>).value;
+        expect(left, isEmpty);
+      },
+    );
+
+    test(
+      'finishing shopping takes only the basket of the list shown',
+      () async {
+        final (:vm, :groceries, transactions: _) = build();
+        await vm.load.execute();
+        await vm.add.execute((name: 'Bread', quantity: '', unit: null));
+        await settle();
+        await vm.toggle(vm.toBuy.single);
+        await settle();
+
+        await vm.saveList.execute((list: null, name: 'Weekly'));
+        await settle();
+        expect(vm.inBasket, isEmpty);
+        await vm.add.execute((name: 'Milk', quantity: '', unit: null));
+        await settle();
+        await vm.toggle(vm.toBuy.single);
+        await settle();
+
+        await vm.finish.execute((shop: 'Spar', walletId: null, total: '40'));
+        await settle();
+        final left =
+            (await groceries.getItems() as Ok<List<GroceryItem>>).value;
+        expect(left.map((i) => i.name), ['Bread']);
+      },
+    );
+  });
 }

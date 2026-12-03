@@ -13,7 +13,7 @@ import 'grocery_repository.dart';
 class GroceryRepositoryDrift extends GroceryRepository with TableWatcher {
   GroceryRepositoryDrift(this._db, {DateTime Function()? clock})
     : _clock = clock ?? DateTime.now {
-    watchTables(_db, [_db.groceryItems, _db.priceRecords]);
+    watchTables(_db, [_db.shoppingLists, _db.groceryItems, _db.priceRecords]);
   }
 
   final AppDatabase _db;
@@ -27,6 +27,50 @@ class GroceryRepositoryDrift extends GroceryRepository with TableWatcher {
               ..orderBy([(i) => OrderingTerm.asc(i.addedAt)]))
             .get();
     return [for (final r in rows) r.toDomain()];
+  });
+
+  @override
+  Future<Result<List<ShoppingList>>> getLists() => guard(() async {
+    final rows =
+        await (_db.select(_db.shoppingLists)
+              ..where((l) => l.deleted.equals(false))
+              ..orderBy([(l) => OrderingTerm.asc(l.createdAt)]))
+            .get();
+    return [for (final r in rows) r.toDomain()];
+  });
+
+  @override
+  Future<Result<ShoppingList>> saveList(ShoppingList list) => guard(() async {
+    final saved = list.id.isEmpty ? list.copyWith(id: newId()) : list;
+    await _db
+        .into(_db.shoppingLists)
+        .insertOnConflictUpdate(saved.toCompanion(modifiedAt: _clock()));
+    return saved;
+  });
+
+  @override
+  Future<Result<void>> deleteList(String id) => guard(() async {
+    final now = _clock();
+    await _db.transaction(() async {
+      await (_db.update(
+        _db.groceryItems,
+      )..where((i) => i.listId.equals(id))).write(
+        GroceryItemsCompanion(
+          deleted: const Value(true),
+          dirty: const Value(true),
+          modifiedAt: Value(now),
+        ),
+      );
+      await (_db.update(
+        _db.shoppingLists,
+      )..where((l) => l.id.equals(id))).write(
+        ShoppingListsCompanion(
+          deleted: const Value(true),
+          dirty: const Value(true),
+          modifiedAt: Value(now),
+        ),
+      );
+    });
   });
 
   @override

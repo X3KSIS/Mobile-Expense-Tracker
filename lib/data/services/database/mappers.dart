@@ -243,7 +243,24 @@ extension GroceryItemRowMapping on GroceryItemRow {
     checked: checked,
     price: price,
     addedAt: addedAt,
+    listId: listId,
   );
+}
+
+extension ShoppingListRowMapping on ShoppingListRow {
+  ShoppingList toDomain() =>
+      ShoppingList(id: id, name: name, createdAt: createdAt);
+}
+
+extension ShoppingListToRow on ShoppingList {
+  ShoppingListsCompanion toCompanion({required DateTime modifiedAt}) =>
+      ShoppingListsCompanion.insert(
+        id: id,
+        name: name,
+        createdAt: createdAt,
+        modifiedAt: modifiedAt,
+        dirty: const Value(true),
+      );
 }
 
 extension GroceryItemToRow on GroceryItem {
@@ -256,6 +273,7 @@ extension GroceryItemToRow on GroceryItem {
         checked: Value(checked),
         price: Value(price),
         addedAt: addedAt,
+        listId: Value(listId),
         modifiedAt: modifiedAt,
         dirty: const Value(true),
       );

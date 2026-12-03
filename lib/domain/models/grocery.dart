@@ -8,10 +8,14 @@ class GroceryItem {
     this.unit,
     this.checked = false,
     this.price,
+    this.listId,
   });
 
   final String id;
   final String name;
+
+  /// The [ShoppingList] it's on; null for the main shopping list.
+  final String? listId;
 
   /// How many, or how much of [unit] (e.g. 2 for "2 L").
   final double quantity;
@@ -56,6 +60,7 @@ class GroceryItem {
     double? price,
     bool clearPrice = false,
     DateTime? addedAt,
+    String? listId,
   }) => GroceryItem(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -64,6 +69,7 @@ class GroceryItem {
     checked: checked ?? this.checked,
     price: clearPrice ? null : price ?? this.price,
     addedAt: addedAt ?? this.addedAt,
+    listId: listId ?? this.listId,
   );
 
   @override
@@ -75,11 +81,47 @@ class GroceryItem {
       other.unit == unit &&
       other.checked == checked &&
       other.price == price &&
-      other.addedAt == addedAt;
+      other.addedAt == addedAt &&
+      other.listId == listId;
 
   @override
   int get hashCode =>
-      Object.hash(id, name, quantity, unit, checked, price, addedAt);
+      Object.hash(id, name, quantity, unit, checked, price, addedAt, listId);
+}
+
+/// A shopping list the user added next to the main one, e.g. "Monthly
+/// shop" or "Weekly top-up". Items on the main list have no list id.
+class ShoppingList {
+  const ShoppingList({
+    required this.id,
+    required this.name,
+    required this.createdAt,
+  });
+
+  /// The main list's name. It is always there and can't be renamed.
+  static const String mainName = 'Shopping list';
+
+  final String id;
+  final String name;
+
+  /// When it was made, for keeping the lists in order.
+  final DateTime createdAt;
+
+  ShoppingList copyWith({String? id, String? name}) => ShoppingList(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    createdAt: createdAt,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is ShoppingList &&
+      other.id == id &&
+      other.name == name &&
+      other.createdAt == createdAt;
+
+  @override
+  int get hashCode => Object.hash(id, name, createdAt);
 }
 
 /// What an item cost at a shop on a day.

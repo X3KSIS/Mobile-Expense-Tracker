@@ -130,6 +130,20 @@ class GroceryItems extends Table with SyncColumns {
   RealColumn get price => real().nullable()();
   DateTimeColumn get addedAt => dateTime()();
 
+  /// The shopping list it's on; null for the main list.
+  TextColumn get listId => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Shopping lists added next to the main one ("Monthly shop").
+@DataClassName('ShoppingListRow')
+class ShoppingLists extends Table with SyncColumns {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  DateTimeColumn get createdAt => dateTime()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -305,6 +319,7 @@ class SyncCursors extends Table {
     Transactions,
     Budgets,
     Bills,
+    ShoppingLists,
     GroceryItems,
     PriceRecords,
     WishItems,
@@ -319,7 +334,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'expense_tracker'));
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -371,6 +386,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 13) {
         await m.addColumn(budgets, budgets.rolloverFrom);
       }
+      if (from < 14) {
+        await m.createTable(shoppingLists);
+        await m.addColumn(groceryItems, groceryItems.listId);
+      }
     },
   );
 
@@ -387,6 +406,7 @@ class AppDatabase extends _$AppDatabase {
     transactions,
     budgets,
     bills,
+    shoppingLists,
     groceryItems,
     priceRecords,
     wishItems,
