@@ -2,7 +2,7 @@
 
 Running log of what has been built and what comes next. Newest session first.
 
-## Start here (3 Dec 2026, end of Session 17)
+## Start here (3 Dec 2026, end of Session 18)
 
 This is where the next session starts.
 
@@ -10,17 +10,17 @@ This is where the next session starts.
 
 ### Where we ended
 
-Session 16 worked through the user's list from phone screenshots (custom budgets and icons, Move money from a withdrawal message, the release-build receipt scan fix, a locked savings wallet and a wishlist). Session 17 built the two remaining "next features": **budget rollover** and **several shopping lists**. Everything is committed and pushed.
+Session 16 worked through the user's list from phone screenshots (custom budgets and icons, Move money from a withdrawal message, the release-build receipt scan fix, a locked savings wallet and a wishlist). Session 17 built the two remaining "next features": **budget rollover** and **several shopping lists**. Session 18 added **debt tracking** (optional, behind the phone's lock). Everything is committed and pushed, and the release APK with all of it is installed on the phone.
 
-**Migrations 12, 13 and 14 are NOT applied yet.** Until they are, sync shows "Couldn't sync". Apply them first, in order (one paste of all three works).
+**Migrations 12, 13, 14 and 15 are NOT applied yet.** Until they are, sync shows "Couldn't sync". Apply them first, in order (one paste of all four works).
 
-**First thing next session:** apply migrations 12 to 14, then build a release APK and check on the phone: Scan receipt, Budgets (custom name and icon, rename, delete refused with spending, "Carry over what's left"), a withdrawal message → Move money, Profile → Savings and Wishlist, Shopping list → New list.
+**First thing next session:** apply migrations 12 to 15, then check on the phone (the release APK is installed): Scan receipt, Budgets (custom name and icon, rename, delete refused with spending, "Carry over what's left"), a withdrawal message → Move money, Profile → Savings and Wishlist, Shopping list → New list, Preferences → Track debts, then Profile → Debts.
 
 ### Where things stand
 
 - **Everything is in a database.** Data is saved on the phone first (Drift, works offline) and synced to Supabase (Postgres with row-level security). Fake repositories exist for tests only.
 - **Sign-in:** Supabase Auth with email or username and a password. Email confirmation and password reset use 8-digit emailed codes (no links), sent through Brevo. Optional fingerprint or PIN app lock.
-- **Quality:** `flutter analyze` clean, 446 tests pass. Pushed to `origin/main` (GitHub `X3KSIS/Mobile-Expense-Tracker`).
+- **Quality:** `flutter analyze` clean, 459 tests pass. Pushed to `origin/main` (GitHub `X3KSIS/Mobile-Expense-Tracker`).
 - **Phone:** TECNO KM7 (`1519137578004351`), Android 15.
 
 ### What the app does
@@ -45,7 +45,8 @@ Session 16 worked through the user's list from phone screenshots (custom budgets
   - Notifications page from the Home bell: budgets, regular payments, bills, payments to review.
   - Phone reminders: a daily "anything to record?" reminder, and bill reminders (a week, 3 days and the day before, then every morning while overdue). Settings for both times.
 - **Account:** Profile (tracking stats), personal details (photo, preferred name, username, phone), change password, sync status ("Saved online", "Waiting for connection" or "Couldn't sync"), help sheet, sign out.
-- **Preferences:** theme, payday, budget warning level, default wallet, Home options (habits, hide amounts, connection status), hide in recent apps, app lock.
+- **Preferences:** theme, payday, budget warning level, default wallet, Home options (habits, hide amounts, connection status), hide in recent apps, app lock, track debts.
+- **Private money (behind the fingerprint or PIN):** Savings wallet and Wishlist; Debts (when switched on): what you owe and are owed, repayments, due dates and overdue, settle and reopen.
 - **Manage:** categories, CSV export.
 
 ### Backend (Supabase)
@@ -66,12 +67,13 @@ Session 16 worked through the user's list from phone screenshots (custom budgets
   12. `20261202000000_savings_and_wishlist.sql`: wallet kind `savings` (one per user) and `wish_items`. **Not applied yet.**
   13. `20261203000000_budget_rollover.sql`: `budgets.rollover_from`. **Not applied yet.**
   14. `20261203010000_shopping_lists.sql`: `shopping_lists` and `grocery_items.list_id`. **Not applied yet.**
+  15. `20261203020000_debts.sql`: `debts`, `debt_payments` and `profiles.debts_enabled`. **Not applied yet.**
 - **An unapplied migration breaks all sync** (the app shows "Couldn't sync"). Check a table or column with `curl -H "apikey: <publishable key>" <url>/rest/v1/<table>?select=<col>&limit=1`: PGRST205 or 42703 means missing, 42501 (permission denied) means it exists.
 - **Edge Function** `sign-in-with-username` (`supabase/functions/`), deployed with Verify JWT off.
 - **New tables need explicit grants** (`grant select, insert, update ... to authenticated`): this project grants nothing by default.
 - **Config:** URL and publishable key are built into `SupabaseConfig`. Never put the secret or service_role key in the app.
 - **Email:** custom SMTP through Brevo (free plan, 300 a day): login `c5a96b001@smtp-brevo.com`, sender paulmubanga6@gmail.com, Brevo's IP blocking for SMTP keys turned off (Supabase's sending addresses aren't fixed). Templates in `supabase/templates/` (code only). Supabase rate limit 30 emails an hour. If emails fail, read Authentication logs: the `/recover` or `/signup` entry's `error` field ("535 Authentication failed" means the SMTP key in Supabase is wrong). Claude never types the SMTP key; the user pastes it. Setup: `supabase/README.md`, section 3.
-- **Device database:** Drift schema version 11.
+- **Device database:** Drift schema version 15.
 
 ### How to run and check
 
@@ -105,6 +107,13 @@ Session 16 worked through the user's list from phone screenshots (custom budgets
    - **Own email domain** for the code emails (open issue 3).
 2. **Later:** direct MoMo and bank APIs wait for the institutions (the seam is ready).
 3. **Future improvements:** receipt photos on transactions (Supabase Storage; `image_picker` already in; mind the free plan's 1 GB). The user put this off on 29 Nov.
+
+## Session 18: 3 Dec 2026
+
+- **Debt tracking** (asked for: how much is owed, how much is paid, private and optional). `Debt` (person, direction `iOwe`/`owedToMe`, amount, started, optional due date, note, `closedAt` when settled with money left) and `DebtPayment`, with `DebtStanding` (paid, remaining, overpaid, progress, overdue, settled). Synced tables `debts` and `debt_payments`; setting `debtsEnabled` on the profile (`debts_enabled`), default off.
+- Preferences → Privacy → "Track debts" turns it on; Profile → Tracking then lists Debts. The page asks for the fingerprint or PIN on opening and locks again when the app leaves the screen (`LockGateCard`, a shared lock card). Turning it off hides it; the data stays.
+- Debts page: navy card (you owe, owed to you, overdue count), "You owe" and "Owed to you" lists (paid of total, what's left, bar, due badge), Settled (expandable). A debt opens a sheet: still to pay, payments (tap to remove), Record a payment (prefilled with what's left), Edit, Settle (with money left: forgiven or written off), Reopen. Debts stay out of spending: repayments aren't expenses.
+- Drift schema 15, migration 15. 459 tests, analyze clean. Release APK built and installed on the phone.
 
 ## Session 17: 3 Dec 2026
 
