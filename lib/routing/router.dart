@@ -56,6 +56,8 @@ import '../ui/search/view_models/search_view_model.dart';
 import '../ui/search/widgets/search_screen.dart';
 import '../ui/splash/view_models/splash_view_model.dart';
 import '../ui/splash/widgets/splash_screen.dart';
+import '../ui/debts/view_models/debts_view_model.dart';
+import '../ui/debts/widgets/debts_screen.dart';
 import '../ui/savings/view_models/savings_view_model.dart';
 import '../ui/savings/widgets/savings_screen.dart';
 import '../ui/wallets/view_models/wallets_view_model.dart';
@@ -455,6 +457,21 @@ GoRouter router(AuthRepository authRepository) {
           child: Builder(
             builder: (context) =>
                 SavingsScreen(viewModel: context.read<SavingsViewModel>()),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: Routes.debts,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (context) => DebtsViewModel(
+            debtRepository: context.read(),
+            settingsRepository: context.read(),
+            appLockRepository: context.read(),
+          ),
+          child: Builder(
+            builder: (context) =>
+                DebtsScreen(viewModel: context.read<DebtsViewModel>()),
           ),
         ),
       ),

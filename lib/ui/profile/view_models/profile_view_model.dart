@@ -75,6 +75,9 @@ class ProfileViewModel extends ChangeNotifier {
   /// The signed-in user. Null only for a moment after signing out.
   AppUser? get user => _authRepository.currentUser;
 
+  /// Whether debt tracking is on, so Profile lists Debts.
+  bool get debtsEnabled => _settingsRepository.debtsEnabled;
+
   /// e.g. "Member since August 2026".
   String get memberSince {
     final current = user;

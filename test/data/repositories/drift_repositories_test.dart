@@ -2,11 +2,13 @@ import 'package:drift/native.dart';
 import 'package:flutter_expensetracker/data/repositories/budget/budget_repository_drift.dart';
 import 'package:flutter_expensetracker/data/repositories/category/category_repository_drift.dart';
 import 'package:flutter_expensetracker/data/repositories/category/default_categories.dart';
+import 'package:flutter_expensetracker/data/repositories/debt/debt_repository_drift.dart';
 import 'package:flutter_expensetracker/data/repositories/settings/settings_repository_drift.dart';
 import 'package:flutter_expensetracker/data/repositories/transaction/transaction_repository_drift.dart';
 import 'package:flutter_expensetracker/data/repositories/wallet/wallet_repository_drift.dart';
 import 'package:flutter_expensetracker/data/services/database/app_database.dart';
 import 'package:flutter_expensetracker/domain/models/budget.dart';
+import 'package:flutter_expensetracker/domain/models/debt.dart';
 import 'package:flutter_expensetracker/domain/models/theme_preference.dart';
 import 'package:flutter_expensetracker/domain/models/transaction.dart';
 import 'package:flutter_expensetracker/domain/models/transaction_category.dart';
@@ -203,6 +205,56 @@ void main() {
     final rolling = _ok(await repo.getBudgets()).first;
     await repo.saveBudget(rolling.copyWith(clearRollover: true));
     expect(_ok(await repo.getBudgets()).first.rolloverFrom, isNull);
+  });
+
+  test('debts keep their repayments, and deleting takes both', () async {
+    final repo = DebtRepositoryDrift(db, clock: () => now);
+    addTearDown(repo.dispose);
+    final debt = _ok(
+      await repo.saveDebt(
+        Debt(
+          id: '',
+          person: '  Chanda ',
+          direction: DebtDirection.owedToMe,
+          amount: 1500,
+          startedAt: DateTime(2026, 11, 1),
+          dueDate: DateTime(2026, 12, 31),
+        ),
+      ),
+    );
+    expect(debt.id, isNotEmpty);
+    expect(debt.person, 'Chanda');
+
+    await repo.addPayment(
+      DebtPayment(id: '', debtId: debt.id, amount: 500, date: now),
+    );
+    final stored = _ok(await repo.getDebts()).single;
+    expect(stored, debt);
+    expect(_ok(await repo.getPayments()).single.amount, 500);
+
+    await repo.saveDebt(debt.copyWith(closedAt: now, clearDueDate: true));
+    final closed = _ok(await repo.getDebts()).single;
+    expect(closed.closedAt, now);
+    expect(closed.dueDate, isNull);
+
+    await repo.deleteDebt(debt.id);
+    expect(_ok(await repo.getDebts()), isEmpty);
+    expect(_ok(await repo.getPayments()), isEmpty);
+    final rows = await db.select(db.debtPayments).get();
+    expect(rows.single.deleted && rows.single.dirty, isTrue);
+
+    expect(
+      await repo.saveDebt(
+        Debt(
+          id: '',
+          person: ' ',
+          direction: DebtDirection.iOwe,
+          amount: 10,
+          startedAt: now,
+        ),
+      ),
+      isA<Error<Debt>>(),
+    );
   });
 
   group('accounts', () {

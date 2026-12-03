@@ -134,6 +134,16 @@ class PreferencesScreen extends StatelessWidget {
           onChanged: viewModel.setPrivacyScreen,
         ),
       ),
+      PreferenceRow(
+        title: 'Track debts',
+        subtitle:
+            'Money you owe and are owed, on Profile. Opens only with your '
+            'fingerprint or PIN',
+        trailing: Switch(
+          value: viewModel.debtsEnabled,
+          onChanged: viewModel.setDebtsEnabled,
+        ),
+      ),
     ],
   );
 

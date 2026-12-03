@@ -86,6 +86,12 @@ abstract class SettingsRepository extends ChangeNotifier {
 
   Future<Result<void>> setBudgetAlerts(bool enabled);
 
+  /// Whether debt tracking is on: the Debts page shows on Profile, opened
+  /// with the fingerprint or screen lock. Off hides it; the debts stay.
+  bool get debtsEnabled;
+
+  Future<Result<void>> setDebtsEnabled(bool enabled);
+
   /// When the user last opened Notifications; newer ones count as new.
   DateTime? get notificationsSeenAt;
 

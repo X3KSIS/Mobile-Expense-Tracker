@@ -104,6 +104,11 @@ class PreferencesViewModel extends ChangeNotifier {
 
   bool get appLock => _settingsRepository.appLock;
 
+  bool get debtsEnabled => _settingsRepository.debtsEnabled;
+
+  void setDebtsEnabled(bool enabled) =>
+      _settingsRepository.setDebtsEnabled(enabled);
+
   /// Whether this phone has a screen lock to unlock the app with.
   bool get appLockAvailable => _appLockAvailable;
 

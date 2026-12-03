@@ -7,6 +7,7 @@ import 'package:drift/drift.dart';
 
 import '../../../domain/models/account_link.dart';
 import '../../../domain/models/budget.dart';
+import '../../../domain/models/debt.dart';
 import '../../../domain/models/detected_payment.dart';
 import '../../../domain/models/money_message.dart';
 import '../../../domain/models/transaction.dart';
@@ -333,6 +334,59 @@ extension WishItemToRow on WishItem {
         addedAt: addedAt,
         boughtAt: Value(boughtAt),
         transactionId: Value(transactionId),
+        modifiedAt: modifiedAt,
+        dirty: const Value(true),
+      );
+}
+
+extension DebtRowMapping on DebtRow {
+  Debt toDomain() => Debt(
+    id: id,
+    person: person,
+    direction:
+        DebtDirection.values.asNameMap()[direction] ?? DebtDirection.iOwe,
+    amount: amount,
+    startedAt: startedAt,
+    dueDate: dueDate,
+    note: note,
+    closedAt: closedAt,
+  );
+}
+
+extension DebtToRow on Debt {
+  DebtsCompanion toCompanion({required DateTime modifiedAt}) =>
+      DebtsCompanion.insert(
+        id: id,
+        person: person,
+        direction: direction.name,
+        amount: amount,
+        startedAt: startedAt,
+        dueDate: Value(dueDate),
+        note: Value(note),
+        closedAt: Value(closedAt),
+        modifiedAt: modifiedAt,
+        dirty: const Value(true),
+      );
+}
+
+extension DebtPaymentRowMapping on DebtPaymentRow {
+  DebtPayment toDomain() => DebtPayment(
+    id: id,
+    debtId: debtId,
+    amount: amount,
+    date: date,
+    note: note,
+  );
+}
+
+extension DebtPaymentToRow on DebtPayment {
+  DebtPaymentsCompanion toCompanion({required DateTime modifiedAt}) =>
+      DebtPaymentsCompanion.insert(
+        id: id,
+        debtId: debtId,
+        amount: amount,
+        date: date,
+        note: Value(note),
         modifiedAt: modifiedAt,
         dirty: const Value(true),
       );

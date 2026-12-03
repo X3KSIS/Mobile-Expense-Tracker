@@ -24,6 +24,20 @@ class SettingsRepositoryLocalFake extends SettingsRepository {
   bool _billReminders = false;
   int _billReminderMinutes = SettingsRepository.defaultBillReminderMinutes;
   bool _budgetAlerts = true;
+  bool _debtsEnabled = false;
+
+  @override
+  bool get debtsEnabled => _debtsEnabled;
+
+  @override
+  Future<Result<void>> setDebtsEnabled(bool enabled) async {
+    if (enabled != _debtsEnabled) {
+      _debtsEnabled = enabled;
+      notifyListeners();
+    }
+    return const Result.ok(null);
+  }
+
   DateTime? _notificationsSeenAt;
 
   @override

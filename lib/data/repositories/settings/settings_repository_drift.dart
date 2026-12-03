@@ -44,6 +44,7 @@ class SettingsRepositoryDrift extends SettingsRepository {
   bool _billReminders = false;
   int _billReminderMinutes = SettingsRepository.defaultBillReminderMinutes;
   bool _budgetAlerts = true;
+  bool _debtsEnabled = false;
   DateTime? _notificationsSeenAt;
   bool _disposed = false;
 
@@ -67,6 +68,7 @@ class SettingsRepositoryDrift extends SettingsRepository {
         row.billReminders != _billReminders ||
         row.billReminderMinutes != _billReminderMinutes ||
         row.budgetAlerts != _budgetAlerts ||
+        row.debtsEnabled != _debtsEnabled ||
         !_sameMoment(row.notificationsSeenAt, _notificationsSeenAt);
     final privacyChanged = row.privacyScreen != _privacyScreen;
     if (theme != null) _themePreference = theme;
@@ -83,6 +85,7 @@ class SettingsRepositoryDrift extends SettingsRepository {
     _billReminders = row.billReminders;
     _billReminderMinutes = row.billReminderMinutes;
     _budgetAlerts = row.budgetAlerts;
+    _debtsEnabled = row.debtsEnabled;
     _notificationsSeenAt = row.notificationsSeenAt;
     if (privacyChanged) await _privacy.setEnabled(_privacyScreen);
     if (changed) notifyListeners();
@@ -257,6 +260,17 @@ class SettingsRepositoryDrift extends SettingsRepository {
   });
 
   @override
+  bool get debtsEnabled => _debtsEnabled;
+
+  @override
+  Future<Result<void>> setDebtsEnabled(bool enabled) => guard(() async {
+    if (enabled == _debtsEnabled) return;
+    _debtsEnabled = enabled;
+    notifyListeners();
+    await _write(ProfilesCompanion(debtsEnabled: Value(enabled)));
+  });
+
+  @override
   DateTime? get notificationsSeenAt => _notificationsSeenAt;
 
   @override
@@ -300,6 +314,7 @@ class SettingsRepositoryDrift extends SettingsRepository {
             billReminders: Value(_billReminders),
             billReminderMinutes: Value(_billReminderMinutes),
             budgetAlerts: Value(_budgetAlerts),
+            debtsEnabled: Value(_debtsEnabled),
             notificationsSeenAt: Value(_notificationsSeenAt),
             createdAt: now,
             modifiedAt: now,

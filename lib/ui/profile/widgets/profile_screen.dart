@@ -170,6 +170,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           subtitle: 'Locked with your fingerprint or PIN',
           onTap: () => context.push(Routes.savings),
         ),
+        if (widget.viewModel.debtsEnabled)
+          ProfileMenuItem(
+            icon: Icons.handshake_outlined,
+            title: 'Debts',
+            subtitle: 'Owed and lent, locked with your fingerprint or PIN',
+            onTap: () => context.push(Routes.debts),
+          ),
         ProfileMenuItem(
           icon: Icons.redeem_outlined,
           title: 'Wishlist',

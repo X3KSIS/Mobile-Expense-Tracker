@@ -23,6 +23,9 @@ abstract final class Routes {
   /// The locked savings wallet (set up on first visit).
   static const String savings = '/savings';
   static const String wishlist = '/wishlist';
+
+  /// Money owed and lent, behind the phone's lock (when switched on).
+  static const String debts = '/debts';
   static const String preferences = '/preferences';
   static const String categories = '/categories';
   static const String export = '/export';

@@ -199,5 +199,15 @@ void main() {
     await tester.tap(lockSwitch);
     await tester.pumpAndSettle();
     expect(settings.appLock, isTrue);
+
+    final debtsSwitch = find.descendant(
+      of: find.widgetWithText(PreferenceRow, 'Track debts'),
+      matching: find.byType(Switch),
+    );
+    await tester.ensureVisible(debtsSwitch);
+    await tester.pumpAndSettle();
+    await tester.tap(debtsSwitch);
+    await tester.pumpAndSettle();
+    expect(settings.debtsEnabled, isTrue);
   });
 }

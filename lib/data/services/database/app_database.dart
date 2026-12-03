@@ -187,6 +187,39 @@ class WishItems extends Table with SyncColumns {
   Set<Column> get primaryKey => {id};
 }
 
+/// Money the user owes or is owed.
+@DataClassName('DebtRow')
+class Debts extends Table with SyncColumns {
+  TextColumn get id => text()();
+  TextColumn get person => text()();
+
+  /// `iOwe` or `owedToMe`.
+  TextColumn get direction => text()();
+  RealColumn get amount => real()();
+  DateTimeColumn get startedAt => dateTime()();
+  DateTimeColumn get dueDate => dateTime().nullable()();
+  TextColumn get note => text().nullable()();
+
+  /// Marked settled before it was paid in full.
+  DateTimeColumn get closedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Repayments towards a debt.
+@DataClassName('DebtPaymentRow')
+class DebtPayments extends Table with SyncColumns {
+  TextColumn get id => text()();
+  TextColumn get debtId => text()();
+  RealColumn get amount => real()();
+  DateTimeColumn get date => dateTime()();
+  TextColumn get note => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @DataClassName('DetectedPaymentRow')
 class DetectedPayments extends Table with SyncColumns {
   TextColumn get id => text()();
@@ -290,6 +323,9 @@ class Profiles extends Table {
   /// Whether Home shows if the app can reach the account (online/offline).
   BoolColumn get showConnectionStatus =>
       boolean().withDefault(const Constant(true))();
+
+  /// Whether debt tracking is on (shown on Profile, behind the lock).
+  BoolColumn get debtsEnabled => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get modifiedAt => dateTime()();
   BoolColumn get dirty => boolean().withDefault(const Constant(false))();
@@ -323,6 +359,8 @@ class SyncCursors extends Table {
     GroceryItems,
     PriceRecords,
     WishItems,
+    Debts,
+    DebtPayments,
     DetectedPayments,
     AccountLinks,
     Profiles,
@@ -334,7 +372,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'expense_tracker'));
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -390,6 +428,11 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(shoppingLists);
         await m.addColumn(groceryItems, groceryItems.listId);
       }
+      if (from < 15) {
+        await m.createTable(debts);
+        await m.createTable(debtPayments);
+        await m.addColumn(profiles, profiles.debtsEnabled);
+      }
     },
   );
 
@@ -410,6 +453,8 @@ class AppDatabase extends _$AppDatabase {
     groceryItems,
     priceRecords,
     wishItems,
+    debts,
+    debtPayments,
     detectedPayments,
     accountLinks,
   ];

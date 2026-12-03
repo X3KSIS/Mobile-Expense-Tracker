@@ -76,6 +76,12 @@ class SyncRepositoryDrift extends SyncRepository {
         'wish_items',
         WishItemRow.fromJson,
       ),
+      _SyncTable<$DebtsTable, DebtRow>(_db.debts, 'debts', DebtRow.fromJson),
+      _SyncTable<$DebtPaymentsTable, DebtPaymentRow>(
+        _db.debtPayments,
+        'debt_payments',
+        DebtPaymentRow.fromJson,
+      ),
       _SyncTable<$DetectedPaymentsTable, DetectedPaymentRow>(
         _db.detectedPayments,
         'detected_payments',
@@ -338,6 +344,7 @@ class SyncRepositoryDrift extends SyncRepository {
       'reminder_minutes': local.reminderMinutes,
       'bill_reminders': local.billReminders,
       'budget_alerts': local.budgetAlerts,
+      'debts_enabled': local.debtsEnabled,
       'notifications_seen_at': local.notificationsSeenAt == null
           ? null
           : _serializer.toJson(local.notificationsSeenAt),
@@ -379,6 +386,7 @@ class SyncRepositoryDrift extends SyncRepository {
         (remote['reminder_minutes'] as num?)?.toInt() ?? 20 * 60;
     final billReminders = remote['bill_reminders'] as bool? ?? false;
     final budgetAlerts = remote['budget_alerts'] as bool? ?? true;
+    final debtsEnabled = remote['debts_enabled'] as bool? ?? false;
     final seenAt = switch (remote['notifications_seen_at']) {
       final String value => DateTime.parse(value).toLocal(),
       _ => null,
@@ -409,6 +417,7 @@ class SyncRepositoryDrift extends SyncRepository {
         local.reminderMinutes == reminderMinutes &&
         local.billReminders == billReminders &&
         local.budgetAlerts == budgetAlerts &&
+        local.debtsEnabled == debtsEnabled &&
         sameSeenAt &&
         local.modifiedAt.isAtSameMomentAs(remoteModified);
     // Writing anyway would wake the change watcher and sync again forever.
@@ -435,6 +444,7 @@ class SyncRepositoryDrift extends SyncRepository {
         reminderMinutes: Value(reminderMinutes),
         billReminders: Value(billReminders),
         budgetAlerts: Value(budgetAlerts),
+        debtsEnabled: Value(debtsEnabled),
         notificationsSeenAt: Value(seenAt),
         avatarPath: photoChanged ? Value(avatarPath) : const Value.absent(),
         avatarBytes: photoChanged
