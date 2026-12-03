@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import '../../../data/repositories/auth/auth_repository.dart';
 import '../../../data/repositories/budget/budget_repository.dart';
 import '../../../data/repositories/detected_payment/detected_payment_repository.dart';
+import '../../../data/repositories/permission/permission_repository.dart';
 import '../../../data/repositories/settings/settings_repository.dart';
 import '../../../data/repositories/sync/sync_repository.dart';
 import '../../../data/repositories/transaction/transaction_repository.dart';
@@ -49,6 +50,7 @@ class HomeViewModel extends ChangeNotifier {
     required this._detectedPaymentRepository,
     this._billRepository,
     this._syncRepository,
+    this._permissionRepository,
     this.recentLimit = 5,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now {
@@ -56,6 +58,7 @@ class HomeViewModel extends ChangeNotifier {
     _settingsRepository.addListener(_onInputsChanged);
     _detectedPaymentRepository.addListener(_onInputsChanged);
     _syncRepository?.addListener(_onSyncChanged);
+    _permissionRepository?.addListener(_onHeaderChanged);
     _connection = connection;
     _transactionRepository.addListener(_onDataChanged);
     _budgetRepository.addListener(_onDataChanged);
@@ -80,6 +83,16 @@ class HomeViewModel extends ChangeNotifier {
 
   /// For the connection mark; none without it.
   final SyncRepository? _syncRepository;
+
+  /// What the phone allows; null in tests that don't need it.
+  final PermissionRepository? _permissionRepository;
+
+  /// How many phone permissions are still to allow (0 off Android).
+  int get missingPermissions {
+    final permissions = _permissionRepository;
+    if (permissions == null || !permissions.isSupported) return 0;
+    return permissions.status.missing.length;
+  }
 
   /// The connection mark next to the name, or null when it is turned off
   /// in Preferences or nothing syncs (signed out).
@@ -428,6 +441,7 @@ class HomeViewModel extends ChangeNotifier {
     _settingsRepository.removeListener(_onInputsChanged);
     _detectedPaymentRepository.removeListener(_onInputsChanged);
     _syncRepository?.removeListener(_onSyncChanged);
+    _permissionRepository?.removeListener(_onHeaderChanged);
     _transactionRepository.removeListener(_onDataChanged);
     _budgetRepository.removeListener(_onDataChanged);
     _walletRepository.removeListener(_onDataChanged);

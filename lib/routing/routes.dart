@@ -26,6 +26,10 @@ abstract final class Routes {
 
   /// Money owed and lent, behind the phone's lock (when switched on).
   static const String debts = '/debts';
+
+  /// What the phone must allow: notification access, notifications and
+  /// running in the background.
+  static const String permissions = '/permissions';
   static const String preferences = '/preferences';
   static const String categories = '/categories';
   static const String export = '/export';

@@ -16,6 +16,7 @@ import 'habit_card.dart';
 import 'home_error_view.dart';
 import 'home_header.dart';
 import 'overdue_bills_banner.dart';
+import 'permissions_banner.dart';
 import 'recent_activity.dart';
 import 'spending_hero_card.dart';
 import 'wallet_strip.dart';
@@ -115,6 +116,16 @@ class _HomeContent extends StatelessWidget {
       ),
       children: [
         _header(context),
+        ExpandableSection(
+          expanded: viewModel.missingPermissions > 0,
+          child: Padding(
+            padding: const EdgeInsets.only(top: Dimens.gapL),
+            child: PermissionsBanner(
+              count: viewModel.missingPermissions,
+              onOpen: () => context.push(Routes.permissions),
+            ),
+          ),
+        ),
         ExpandableSection(
           expanded: viewModel.detectedPaymentCount > 0,
           child: Padding(

@@ -57,6 +57,8 @@ import '../ui/search/widgets/search_screen.dart';
 import '../ui/splash/view_models/splash_view_model.dart';
 import '../ui/splash/widgets/splash_screen.dart';
 import '../ui/debts/view_models/debts_view_model.dart';
+import '../ui/permissions/view_models/permissions_view_model.dart';
+import '../ui/permissions/widgets/permissions_screen.dart';
 import '../ui/debts/widgets/debts_screen.dart';
 import '../ui/savings/view_models/savings_view_model.dart';
 import '../ui/savings/widgets/savings_screen.dart';
@@ -461,6 +463,19 @@ GoRouter router(AuthRepository authRepository) {
         ),
       ),
       GoRoute(
+        path: Routes.permissions,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (context) =>
+              PermissionsViewModel(permissionRepository: context.read()),
+          child: Builder(
+            builder: (context) => PermissionsScreen(
+              viewModel: context.read<PermissionsViewModel>(),
+            ),
+          ),
+        ),
+      ),
+      GoRoute(
         path: Routes.debts,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => ChangeNotifierProvider(
@@ -622,6 +637,7 @@ StatefulShellRoute _shell() => StatefulShellRoute(
               detectedPaymentRepository: context.read(),
               billRepository: context.read(),
               syncRepository: context.read(),
+              permissionRepository: context.read(),
             ),
             child: Builder(
               builder: (context) =>

@@ -226,6 +226,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           onTap: () => context.push(Routes.preferences),
         ),
         ProfileMenuItem(
+          icon: Icons.verified_user_outlined,
+          title: 'Phone permissions',
+          subtitle: 'Payment messages, notifications, background',
+          onTap: () => context.push(Routes.permissions),
+        ),
+        ProfileMenuItem(
           icon: Icons.notifications_none_rounded,
           title: 'Notifications',
           subtitle: 'Reminders and budget alerts',

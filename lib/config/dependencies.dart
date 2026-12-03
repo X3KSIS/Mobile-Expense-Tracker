@@ -31,6 +31,9 @@ import '../data/repositories/transaction/transaction_repository_drift.dart';
 import '../data/repositories/wallet/wallet_repository.dart';
 import '../data/repositories/wallet/wallet_repository_drift.dart';
 import '../data/repositories/debt/debt_repository.dart';
+import '../data/repositories/permission/permission_repository.dart';
+import '../data/repositories/permission/permission_repository_phone.dart';
+import '../data/services/local_notification_service.dart';
 import '../data/repositories/debt/debt_repository_drift.dart';
 import '../data/repositories/wishlist/wishlist_repository.dart';
 import '../data/repositories/wishlist/wishlist_repository_drift.dart';
@@ -78,7 +81,10 @@ Future<List<SingleChildWidget>> createProviders(SupabaseConfig config) async {
 
   final transactions = TransactionRepositoryDrift(db);
   final bills = BillRepositoryDrift(db);
+  // One notification plugin for reminders and the permission check.
+  final notifications = LocalNotificationService();
   final reminders = ReminderRepositoryLocal(
+    service: notifications,
     settings: settings,
     transactions: transactions,
     bills: bills,
@@ -110,6 +116,9 @@ Future<List<SingleChildWidget>> createProviders(SupabaseConfig config) async {
     ),
     ChangeNotifierProvider<WishlistRepository>(
       create: (_) => WishlistRepositoryDrift(db),
+    ),
+    ChangeNotifierProvider<PermissionRepository>(
+      create: (_) => PermissionRepositoryPhone(notifications: notifications),
     ),
     ChangeNotifierProvider<DebtRepository>(
       create: (_) => DebtRepositoryDrift(db),
