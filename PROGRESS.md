@@ -103,10 +103,11 @@ Session 16 worked through the user's list from phone screenshots (custom budgets
 
 ### Pick up next
 
-1. **Next features to consider:**
+1. **Distribution (when the user wants it):** a permanent release key (`keytool`, `key.properties` kept out of git; the user types the password), a real app id instead of `com.example…`, and an app bundle for the Play Store.
+2. **Next features to consider:**
    - **Own email domain** for the code emails (open issue 3).
-2. **Later:** direct MoMo and bank APIs wait for the institutions (the seam is ready).
-3. **Future improvements:** receipt photos on transactions (Supabase Storage; `image_picker` already in; mind the free plan's 1 GB). The user put this off on 29 Nov.
+3. **Later:** direct MoMo and bank APIs wait for the institutions (the seam is ready).
+4. **Future improvements:** receipt photos on transactions (Supabase Storage; `image_picker` already in; mind the free plan's 1 GB). The user put this off on 29 Nov.
 
 ## Session 18: 3 Dec 2026
 
@@ -116,6 +117,7 @@ Session 16 worked through the user's list from phone screenshots (custom budgets
 - Drift schema 15, migration 15. Migrations 12 to 15 applied (a re-runnable combined script; the first paste hadn't taken).
 - **Phone permissions** (asked for: make sure the user allows everything the app needs). `PermissionRepository` (`PermissionRepositoryPhone`, rechecks on app resume) covers notification access (payment messages), showing notifications (reminders; POST_NOTIFICATIONS) and no battery restriction (new `expense_tracker/battery` channel in `MainActivity`, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS). Profile → App → Phone permissions lists each with Allowed / Not allowed and Allow; Home shows "Allow N phone permissions" until all are allowed. Camera, photos and fingerprint need no grant. The app reads payment SMS through their notifications; it has no READ_SMS.
 - 462 tests, analyze clean. Release APK installed on the phone.
+- **Sharing with friends (not the Play Store, for now):** send the APK directly. `flutter build apk --release --split-per-abi` gives `app-arm64-v8a-release.apk` (~37 MB, almost every phone) and `app-armeabi-v7a-release.apk` (~30 MB, old 32-bit phones); `app-release.apk` (~98 MB) holds all three and installs anywhere. `x86_64` is for emulators only. The release build is still signed with this computer's debug key and the app id is `com.example.flutter_expensetracker`: fine for friends, but a permanent release key (and a real app id, before the Play Store) is the next step if the user wants it.
 
 ## Session 17: 3 Dec 2026
 
