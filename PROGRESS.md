@@ -2,7 +2,7 @@
 
 Running log of what has been built and what comes next. Newest session first.
 
-## Start here (2 Dec 2026, end of Session 16)
+## Start here (3 Dec 2026, end of Session 17)
 
 This is where the next session starts.
 
@@ -10,17 +10,17 @@ This is where the next session starts.
 
 ### Where we ended
 
-Session 16 worked through the user's list from phone screenshots: budgets with their own names and icons (edit, delete only when nothing was spent this cycle), a large icon picker for categories and budgets, Move money from a cash-withdrawal message to any wallet, the release-build receipt scan fix (R8 keep rules for ML Kit), a tray-notification read fix, and an optional savings wallet locked behind fingerprint or PIN plus a wishlist on Profile. Everything is committed and pushed (last c92b78e before the docs).
+Session 16 worked through the user's list from phone screenshots (custom budgets and icons, Move money from a withdrawal message, the release-build receipt scan fix, a locked savings wallet and a wishlist). Session 17 built the two remaining "next features": **budget rollover** and **several shopping lists**. Everything is committed and pushed.
 
-**Migration 12 (`20261202000000_savings_and_wishlist.sql`) is NOT applied yet.** Until it is, sync shows "Couldn't sync". Apply it first.
+**Migrations 12, 13 and 14 are NOT applied yet.** Until they are, sync shows "Couldn't sync". Apply them first, in order (one paste of all three works).
 
-**First thing next session:** apply migration 12, then build a release APK and check on the phone: Scan receipt (the release fix), Budgets (add a custom one, rename, change its icon, try deleting one with spending), a withdrawal message → Move money, Profile → Savings set-up and unlock, Wishlist.
+**First thing next session:** apply migrations 12 to 14, then build a release APK and check on the phone: Scan receipt, Budgets (custom name and icon, rename, delete refused with spending, "Carry over what's left"), a withdrawal message → Move money, Profile → Savings and Wishlist, Shopping list → New list.
 
 ### Where things stand
 
 - **Everything is in a database.** Data is saved on the phone first (Drift, works offline) and synced to Supabase (Postgres with row-level security). Fake repositories exist for tests only.
 - **Sign-in:** Supabase Auth with email or username and a password. Email confirmation and password reset use 8-digit emailed codes (no links), sent through Brevo. Optional fingerprint or PIN app lock.
-- **Quality:** `flutter analyze` clean, 432 tests pass. Pushed to `origin/main` (GitHub `X3KSIS/Mobile-Expense-Tracker`).
+- **Quality:** `flutter analyze` clean, 446 tests pass. Pushed to `origin/main` (GitHub `X3KSIS/Mobile-Expense-Tracker`).
 - **Phone:** TECNO KM7 (`1519137578004351`), Android 15.
 
 ### What the app does
@@ -64,6 +64,8 @@ Session 16 worked through the user's list from phone screenshots: budgets with t
   10. `20261129040000_connection_status.sql`: `show_connection_status`.
   11. `20261129050000_groceries.sql`: `grocery_items` and `price_records`.
   12. `20261202000000_savings_and_wishlist.sql`: wallet kind `savings` (one per user) and `wish_items`. **Not applied yet.**
+  13. `20261203000000_budget_rollover.sql`: `budgets.rollover_from`. **Not applied yet.**
+  14. `20261203010000_shopping_lists.sql`: `shopping_lists` and `grocery_items.list_id`. **Not applied yet.**
 - **An unapplied migration breaks all sync** (the app shows "Couldn't sync"). Check a table or column with `curl -H "apikey: <publishable key>" <url>/rest/v1/<table>?select=<col>&limit=1`: PGRST205 or 42703 means missing, 42501 (permission denied) means it exists.
 - **Edge Function** `sign-in-with-username` (`supabase/functions/`), deployed with Verify JWT off.
 - **New tables need explicit grants** (`grant select, insert, update ... to authenticated`): this project grants nothing by default.
@@ -100,11 +102,15 @@ Session 16 worked through the user's list from phone screenshots: budgets with t
 ### Pick up next
 
 1. **Next features to consider:**
-   - **Budget rollover:** an optional per-budget switch so unspent (or overspent) money moves into the next cycle's limit. Needs a column, a migration and the sync entry. Budgets reset each cycle today.
-   - **Several shopping lists** ("Monthly shop", "Weekly top-up"), if one list feels limiting.
    - **Own email domain** for the code emails (open issue 3).
 2. **Later:** direct MoMo and bank APIs wait for the institutions (the seam is ready).
 3. **Future improvements:** receipt photos on transactions (Supabase Storage; `image_picker` already in; mind the free plan's 1 GB). The user put this off on 29 Nov.
+
+## Session 17: 3 Dec 2026
+
+- **Budget rollover:** "Carry over what's left" on the budget sheet. `Budget.rolloverFrom` (start of the cycle it was switched on in; null = fresh every cycle). `BudgetProgress.carriedInto` walks the monthly cycles since then (at most 24): each starts with the limit plus the carry before it. `BudgetProgress.limit` is the carried limit (never below zero) and is used by Budgets, Home (Where it went) and notifications. The expanded budget card says what was carried. Drift schema 13, migration 13.
+- **Several shopping lists:** `ShoppingList` (`domain/models/grocery.dart`), synced `shopping_lists` table; items carry `listId` (null = the main "Shopping list", so existing items stay put). `ListSwitcher` chips under the header (count still to buy, "New list"), `ShoppingListSheet` to name, rename or delete (deleting removes its items; prices stay). Each list has its own basket and Finish shopping. Drift schema 14, migration 14.
+- 446 tests, analyze clean.
 
 ## Session 16: 2 Dec 2026
 
