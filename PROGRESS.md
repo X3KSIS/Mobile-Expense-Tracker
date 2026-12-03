@@ -12,15 +12,15 @@ This is where the next session starts.
 
 Session 16 worked through the user's list from phone screenshots (custom budgets and icons, Move money from a withdrawal message, the release-build receipt scan fix, a locked savings wallet and a wishlist). Session 17 built the two remaining "next features": **budget rollover** and **several shopping lists**. Session 18 added **debt tracking** (optional, behind the phone's lock). Everything is committed and pushed, and the release APK with all of it is installed on the phone.
 
-**Migrations 12, 13, 14 and 15 are NOT applied yet.** Until they are, sync shows "Couldn't sync". Apply them first, in order (one paste of all four works).
+**Migrations 1 to 15 are all applied** (3 Dec 2026, checked on the server). Sync works.
 
-**First thing next session:** apply migrations 12 to 15, then check on the phone (the release APK is installed): Scan receipt, Budgets (custom name and icon, rename, delete refused with spending, "Carry over what's left"), a withdrawal message → Move money, Profile → Savings and Wishlist, Shopping list → New list, Preferences → Track debts, then Profile → Debts.
+**First thing next session:** check on the phone (the release APK is installed): Profile → Phone permissions (allow all three), Scan receipt, Budgets (custom name and icon, rename, delete refused with spending, "Carry over what's left"), a withdrawal message → Move money, Profile → Savings and Wishlist, Shopping list → New list, Preferences → Track debts, then Profile → Debts.
 
 ### Where things stand
 
 - **Everything is in a database.** Data is saved on the phone first (Drift, works offline) and synced to Supabase (Postgres with row-level security). Fake repositories exist for tests only.
 - **Sign-in:** Supabase Auth with email or username and a password. Email confirmation and password reset use 8-digit emailed codes (no links), sent through Brevo. Optional fingerprint or PIN app lock.
-- **Quality:** `flutter analyze` clean, 459 tests pass. Pushed to `origin/main` (GitHub `X3KSIS/Mobile-Expense-Tracker`).
+- **Quality:** `flutter analyze` clean, 462 tests pass. Pushed to `origin/main` (GitHub `X3KSIS/Mobile-Expense-Tracker`).
 - **Phone:** TECNO KM7 (`1519137578004351`), Android 15.
 
 ### What the app does
@@ -52,7 +52,7 @@ Session 16 worked through the user's list from phone screenshots (custom budgets
 ### Backend (Supabase)
 
 - **Project:** "X3KSIS's Project", ref `ambfmaujbnraqiujckoh`, eu-west-1, free plan. Dashboard: https://supabase.com/dashboard/project/ambfmaujbnraqiujckoh
-- **Migrations** (paste a file's *contents* into the SQL Editor, not its path; copying it to the clipboard with `Get-Content -Raw -Encoding UTF8 <file> | Set-Clipboard` is easiest). **1 to 11 applied:**
+- **Migrations** (paste a file's *contents* into the SQL Editor, not its path; copying it to the clipboard with `Get-Content -Raw -Encoding UTF8 <file> | Set-Clipboard` is easiest). **1 to 15 applied:**
   1. `20261127000000_init.sql`: tables, RLS, `sync_guard`, new-user seeding.
   2. `20261128000000_preferences.sql`.
   3. `20261128010000_profile_photos.sql` (`avatars` bucket).
@@ -64,10 +64,10 @@ Session 16 worked through the user's list from phone screenshots (custom budgets
   9. `20261129030000_bills.sql`: `bills` and `bill_reminder_minutes`.
   10. `20261129040000_connection_status.sql`: `show_connection_status`.
   11. `20261129050000_groceries.sql`: `grocery_items` and `price_records`.
-  12. `20261202000000_savings_and_wishlist.sql`: wallet kind `savings` (one per user) and `wish_items`. **Not applied yet.**
-  13. `20261203000000_budget_rollover.sql`: `budgets.rollover_from`. **Not applied yet.**
-  14. `20261203010000_shopping_lists.sql`: `shopping_lists` and `grocery_items.list_id`. **Not applied yet.**
-  15. `20261203020000_debts.sql`: `debts`, `debt_payments` and `profiles.debts_enabled`. **Not applied yet.**
+  12. `20261202000000_savings_and_wishlist.sql`: wallet kind `savings` (one per user) and `wish_items`. Applied.
+  13. `20261203000000_budget_rollover.sql`: `budgets.rollover_from`. Applied.
+  14. `20261203010000_shopping_lists.sql`: `shopping_lists` and `grocery_items.list_id`. Applied.
+  15. `20261203020000_debts.sql`: `debts`, `debt_payments` and `profiles.debts_enabled`. Applied.
 - **An unapplied migration breaks all sync** (the app shows "Couldn't sync"). Check a table or column with `curl -H "apikey: <publishable key>" <url>/rest/v1/<table>?select=<col>&limit=1`: PGRST205 or 42703 means missing, 42501 (permission denied) means it exists.
 - **Edge Function** `sign-in-with-username` (`supabase/functions/`), deployed with Verify JWT off.
 - **New tables need explicit grants** (`grant select, insert, update ... to authenticated`): this project grants nothing by default.
@@ -113,7 +113,9 @@ Session 16 worked through the user's list from phone screenshots (custom budgets
 - **Debt tracking** (asked for: how much is owed, how much is paid, private and optional). `Debt` (person, direction `iOwe`/`owedToMe`, amount, started, optional due date, note, `closedAt` when settled with money left) and `DebtPayment`, with `DebtStanding` (paid, remaining, overpaid, progress, overdue, settled). Synced tables `debts` and `debt_payments`; setting `debtsEnabled` on the profile (`debts_enabled`), default off.
 - Preferences → Privacy → "Track debts" turns it on; Profile → Tracking then lists Debts. The page asks for the fingerprint or PIN on opening and locks again when the app leaves the screen (`LockGateCard`, a shared lock card). Turning it off hides it; the data stays.
 - Debts page: navy card (you owe, owed to you, overdue count), "You owe" and "Owed to you" lists (paid of total, what's left, bar, due badge), Settled (expandable). A debt opens a sheet: still to pay, payments (tap to remove), Record a payment (prefilled with what's left), Edit, Settle (with money left: forgiven or written off), Reopen. Debts stay out of spending: repayments aren't expenses.
-- Drift schema 15, migration 15. 459 tests, analyze clean. Release APK built and installed on the phone.
+- Drift schema 15, migration 15. Migrations 12 to 15 applied (a re-runnable combined script; the first paste hadn't taken).
+- **Phone permissions** (asked for: make sure the user allows everything the app needs). `PermissionRepository` (`PermissionRepositoryPhone`, rechecks on app resume) covers notification access (payment messages), showing notifications (reminders; POST_NOTIFICATIONS) and no battery restriction (new `expense_tracker/battery` channel in `MainActivity`, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS). Profile → App → Phone permissions lists each with Allowed / Not allowed and Allow; Home shows "Allow N phone permissions" until all are allowed. Camera, photos and fingerprint need no grant. The app reads payment SMS through their notifications; it has no READ_SMS.
+- 462 tests, analyze clean. Release APK installed on the phone.
 
 ## Session 17: 3 Dec 2026
 
