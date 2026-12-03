@@ -1,9 +1,11 @@
 import 'package:flutter_expensetracker/data/repositories/settings/settings_repository_local_fake.dart';
 import 'package:flutter_expensetracker/data/repositories/category/default_categories.dart';
 import 'package:flutter_expensetracker/data/repositories/transaction/transaction_repository_local_fake.dart';
+import 'package:flutter_expensetracker/domain/models/budget.dart';
 import 'package:flutter_expensetracker/domain/models/budget_progress.dart';
 import 'package:flutter_expensetracker/domain/models/transaction_draft.dart';
 import 'package:flutter_expensetracker/ui/budgets/view_models/budgets_view_model.dart';
+import 'package:flutter_expensetracker/utils/currency.dart';
 import 'package:flutter_expensetracker/utils/result.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -67,6 +69,7 @@ void main() {
         name: 'Housing',
         icon: 'housing',
         limit: '4,000',
+        rollover: false,
       ));
       await viewModel.load.execute();
 
@@ -89,6 +92,7 @@ void main() {
         name: airtime.categoryName,
         icon: airtime.categoryIcon,
         limit: '100',
+        rollover: false,
       ));
       await viewModel.load.execute();
       final edited = viewModel.progress.firstWhere(
@@ -97,6 +101,45 @@ void main() {
       expect(edited.isOverLimit, isTrue);
       expect(viewModel.overCount, 1);
     });
+
+    test(
+      'carrying over starts from this cycle and can be switched off',
+      () async {
+        final viewModel = build().viewModel;
+        await viewModel.load.execute();
+        Budget airtime() => viewModel.progress
+            .firstWhere((p) => p.budget.categoryName == 'Airtime')
+            .budget;
+
+        Future<void> save({required bool rollover}) async {
+          final b = airtime();
+          await viewModel.save.execute((
+            budget: b,
+            name: b.categoryName,
+            icon: b.categoryIcon,
+            limit: formatWhole(b.limit),
+            rollover: rollover,
+          ));
+          await viewModel.load.execute();
+        }
+
+        await save(rollover: true);
+        expect(airtime().rolloverFrom, viewModel.cycle.start);
+        // Nothing carried yet: it counts from the cycle it was switched on.
+        expect(
+          viewModel.progress
+              .firstWhere((p) => p.budget.categoryName == 'Airtime')
+              .carried,
+          0,
+        );
+
+        await save(rollover: true);
+        expect(airtime().rolloverFrom, viewModel.cycle.start);
+
+        await save(rollover: false);
+        expect(airtime().rolloverFrom, isNull);
+      },
+    );
 
     test('deletes only budgets with nothing spent this cycle', () async {
       final viewModel = build().viewModel;
@@ -133,6 +176,7 @@ void main() {
           name: 'Pocket money',
           icon: 'pocket_money',
           limit: '500',
+          rollover: false,
         ));
         await viewModel.load.execute();
 
@@ -157,6 +201,7 @@ void main() {
         name: 'Talk time',
         icon: 'phone',
         limit: '300',
+        rollover: false,
       ));
       await viewModel.load.execute();
 
@@ -178,6 +223,7 @@ void main() {
         name: 'groceries',
         icon: 'groceries',
         limit: '100',
+        rollover: false,
       ));
 
       expect(viewModel.save.error, isTrue);

@@ -92,6 +92,7 @@ class _BudgetCardState extends State<BudgetCard> {
                 ExpandableSection(
                   expanded: _expanded,
                   child: _Details(
+                    progress: progress,
                     dailyAllowance: widget.dailyAllowance,
                     dailyAverage: widget.dailyAverage,
                     onEdit: widget.onEdit,
@@ -136,7 +137,7 @@ class _Header extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 '$currencyCode ${formatWhole(progress.spent)} of '
-                '${formatWhole(budget.limit)}',
+                '${formatWhole(progress.limit)}',
                 style: context.text.caption,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -182,7 +183,7 @@ class _PaceRow extends StatelessWidget {
   final double planned;
 
   String _pace() {
-    final limit = progress.budget.limit;
+    final limit = progress.limit;
     final spent = progress.spent;
     if (progress.status == BudgetStatus.notStarted) {
       return 'Nothing spent yet';
@@ -219,14 +220,31 @@ class _PaceRow extends StatelessWidget {
 
 class _Details extends StatelessWidget {
   const _Details({
+    required this.progress,
     required this.dailyAllowance,
     required this.dailyAverage,
     required this.onEdit,
   });
 
+  final BudgetProgress progress;
   final double dailyAllowance;
   final double dailyAverage;
   final VoidCallback onEdit;
+
+  /// What carrying over did to this cycle's limit.
+  String _carryLine() {
+    final carried = progress.carried;
+    final base = formatZmw(progress.budget.limit);
+    if (carried > 0) {
+      return 'Includes ${formatZmw(carried)} left from earlier cycles on top '
+          'of $base. What is left at payday carries on.';
+    }
+    if (carried < 0) {
+      return '${formatZmw(-carried)} less than $base, after going over '
+          'before. What is left at payday carries on.';
+    }
+    return 'What is left at payday carries into the next cycle.';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -254,6 +272,10 @@ class _Details extends StatelessWidget {
               ),
             ],
           ),
+          if (progress.budget.rollsOver) ...[
+            const SizedBox(height: Dimens.gapM),
+            Text(_carryLine(), style: context.text.caption),
+          ],
           const SizedBox(height: Dimens.gapS),
           Row(
             children: [

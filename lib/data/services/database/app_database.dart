@@ -85,6 +85,10 @@ class Budgets extends Table with SyncColumns {
   RealColumn get limitAmount => real()();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
 
+  /// Start of the pay cycle in which carrying over was switched on; null
+  /// when the budget starts fresh every cycle.
+  DateTimeColumn get rolloverFrom => dateTime().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -315,7 +319,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'expense_tracker'));
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -363,6 +367,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 12) {
         await m.createTable(wishItems);
+      }
+      if (from < 13) {
+        await m.addColumn(budgets, budgets.rolloverFrom);
       }
     },
   );

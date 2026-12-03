@@ -397,7 +397,7 @@ void main() {
     await tester.tap(find.byTooltip('Add budget'));
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Housing'));
-    await tester.enterText(field('Monthly limit (ZMW)'), '3000');
+    await tester.enterText(field('Limit per pay cycle (ZMW)'), '3000');
     await tester.tap(find.text('Add budget'));
     await tester.pumpAndSettle();
     expect(find.text('Budget added'), findsOneWidget);
@@ -421,7 +421,7 @@ void main() {
     expect(find.text('Left per day'), findsOneWidget);
     await tester.tap(edit);
     await tester.pumpAndSettle();
-    await tester.enterText(field('Monthly limit (ZMW)'), '4000');
+    await tester.enterText(field('Limit per pay cycle (ZMW)'), '4000');
     await tester.tap(find.text('Save budget'));
     await tester.pumpAndSettle();
     expect(find.text('ZMW 3,500 of 4,000'), findsOneWidget);

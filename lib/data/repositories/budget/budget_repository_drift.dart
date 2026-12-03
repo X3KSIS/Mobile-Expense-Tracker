@@ -35,15 +35,7 @@ class BudgetRepositoryDrift extends BudgetRepository with TableWatcher {
 
   @override
   Future<Result<Budget>> saveBudget(Budget budget) => guard(() async {
-    final saved = budget.id.isEmpty
-        ? Budget(
-            id: newId(),
-            categoryName: budget.categoryName,
-            categoryIcon: budget.categoryIcon,
-            categoryColor: budget.categoryColor,
-            limit: budget.limit,
-          )
-        : budget;
+    final saved = budget.id.isEmpty ? budget.copyWith(id: newId()) : budget;
     final existing = await (_db.select(
       _db.budgets,
     )..where((b) => b.id.equals(saved.id))).getSingleOrNull();

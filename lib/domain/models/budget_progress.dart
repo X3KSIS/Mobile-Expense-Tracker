@@ -17,13 +17,17 @@ enum BudgetStatus {
   overLimit,
 }
 
-/// How much of a [Budget] has been spent in one month.
+/// How much of a [Budget] has been spent in one pay cycle (or month).
 class BudgetProgress {
   const BudgetProgress({
     required this.budget,
     required this.spent,
+    this.carried = 0,
     this.alertAt = defaultAlertAt,
   });
+
+  /// How many earlier cycles a carry-over looks back at most.
+  static const int maxCarryCycles = 24;
 
   /// The warning level when the user has not chosen one: 80%.
   static const double defaultAlertAt = 0.8;
@@ -33,22 +37,37 @@ class BudgetProgress {
 
   final Budget budget;
 
-  /// Expenses in the budget's category this month, positive.
+  /// Expenses in the budget's category this period, positive.
   final double spent;
 
-  /// Fraction of the limit spent: 0.97 means 97 %. Can exceed 1.
-  double get percentUsed => budget.limit <= 0 ? 0 : spent / budget.limit;
+  /// Carried over from earlier cycles when the budget rolls over: positive
+  /// when money was left, negative when it went over. Zero otherwise.
+  final double carried;
+
+  /// The limit for this period: the budget's limit plus what was carried
+  /// over, never below zero.
+  double get limit {
+    final total = budget.limit + carried;
+    return total < 0 ? 0 : total;
+  }
+
+  /// Fraction of the limit spent: 0.97 means 97 %. Can exceed 1. Spending
+  /// against a limit used up by an earlier overspend counts as over.
+  double get percentUsed {
+    if (limit > 0) return spent / limit;
+    return spent > 0 ? 1 + spent / budget.limit : 0;
+  }
 
   /// [percentUsed] as a whole percentage, e.g. 97.
   int get percentRounded => (percentUsed * 100).round();
 
   /// Amount left before the limit, never negative.
-  double get remaining => spent >= budget.limit ? 0 : budget.limit - spent;
+  double get remaining => spent >= limit ? 0 : limit - spent;
 
   /// Amount over the limit, never negative.
-  double get overBy => spent > budget.limit ? spent - budget.limit : 0;
+  double get overBy => spent > limit ? spent - limit : 0;
 
-  bool get isOverLimit => spent > budget.limit;
+  bool get isOverLimit => spent > limit;
 
   bool get needsAttention => percentUsed >= alertAt;
 
@@ -102,9 +121,47 @@ class BudgetProgress {
         BudgetProgress(
           budget: budget,
           spent: spentByCategory[budget.categoryName] ?? 0,
+          carried: carriedInto(budget, transactions, start),
           alertAt: alertAt,
         ),
     ];
+  }
+
+  /// What [budget] carries into the period starting at [start]: zero when
+  /// it doesn't roll over. Walks the monthly cycles before [start] from
+  /// the one in which carrying over was switched on (at most
+  /// [maxCarryCycles]), each starting with its limit plus the carry before
+  /// it. Uses the budget's current limit for every cycle.
+  static double carriedInto(
+    Budget budget,
+    List<Transaction> transactions,
+    DateTime start,
+  ) {
+    final from = budget.rolloverFrom;
+    if (from == null) return 0;
+    final starts = <DateTime>[];
+    for (var k = 1; k <= maxCarryCycles; k++) {
+      final s = DateTime(start.year, start.month - k, start.day);
+      if (s.isBefore(DateTime(from.year, from.month, from.day))) break;
+      starts.add(s);
+    }
+    if (starts.isEmpty) return 0;
+    final cycles = starts.reversed.toList();
+    final spent = List<double>.filled(cycles.length, 0);
+    for (final t in transactions) {
+      if (t.isIncome || t.categoryName != budget.categoryName) continue;
+      if (t.date.isBefore(cycles.first) || !t.date.isBefore(start)) continue;
+      var i = cycles.length - 1;
+      while (i > 0 && t.date.isBefore(cycles[i])) {
+        i--;
+      }
+      spent[i] += t.amount;
+    }
+    var carry = 0.0;
+    for (final amount in spent) {
+      carry = budget.limit + carry - amount;
+    }
+    return carry;
   }
 
   /// The budget furthest towards (or over) its limit, or null when none has
@@ -120,10 +177,13 @@ class BudgetProgress {
 
   @override
   bool operator ==(Object other) =>
-      other is BudgetProgress && other.budget == budget && other.spent == spent;
+      other is BudgetProgress &&
+      other.budget == budget &&
+      other.spent == spent &&
+      other.carried == carried;
 
   @override
-  int get hashCode => Object.hash(budget, spent);
+  int get hashCode => Object.hash(budget, spent, carried);
 
   @override
   String toString() => 'BudgetProgress(${budget.categoryName}, $spent)';

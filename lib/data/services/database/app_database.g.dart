@@ -2523,6 +2523,17 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, BudgetRow> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _rolloverFromMeta = const VerificationMeta(
+    'rolloverFrom',
+  );
+  @override
+  late final GeneratedColumn<DateTime> rolloverFrom = GeneratedColumn<DateTime>(
+    'rollover_from',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     modifiedAt,
@@ -2534,6 +2545,7 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, BudgetRow> {
     categoryColor,
     limitAmount,
     sortOrder,
+    rolloverFrom,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2622,6 +2634,15 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, BudgetRow> {
         sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
       );
     }
+    if (data.containsKey('rollover_from')) {
+      context.handle(
+        _rolloverFromMeta,
+        rolloverFrom.isAcceptableOrUnknown(
+          data['rollover_from']!,
+          _rolloverFromMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2667,6 +2688,10 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, BudgetRow> {
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
       )!,
+      rolloverFrom: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}rollover_from'],
+      ),
     );
   }
 
@@ -2691,6 +2716,10 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
   final int categoryColor;
   final double limitAmount;
   final int sortOrder;
+
+  /// Start of the pay cycle in which carrying over was switched on; null
+  /// when the budget starts fresh every cycle.
+  final DateTime? rolloverFrom;
   const BudgetRow({
     required this.modifiedAt,
     required this.deleted,
@@ -2701,6 +2730,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
     required this.categoryColor,
     required this.limitAmount,
     required this.sortOrder,
+    this.rolloverFrom,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2714,6 +2744,9 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
     map['category_color'] = Variable<int>(categoryColor);
     map['limit_amount'] = Variable<double>(limitAmount);
     map['sort_order'] = Variable<int>(sortOrder);
+    if (!nullToAbsent || rolloverFrom != null) {
+      map['rollover_from'] = Variable<DateTime>(rolloverFrom);
+    }
     return map;
   }
 
@@ -2728,6 +2761,9 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
       categoryColor: Value(categoryColor),
       limitAmount: Value(limitAmount),
       sortOrder: Value(sortOrder),
+      rolloverFrom: rolloverFrom == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rolloverFrom),
     );
   }
 
@@ -2746,6 +2782,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
       categoryColor: serializer.fromJson<int>(json['categoryColor']),
       limitAmount: serializer.fromJson<double>(json['limitAmount']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      rolloverFrom: serializer.fromJson<DateTime?>(json['rolloverFrom']),
     );
   }
   @override
@@ -2761,6 +2798,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
       'categoryColor': serializer.toJson<int>(categoryColor),
       'limitAmount': serializer.toJson<double>(limitAmount),
       'sortOrder': serializer.toJson<int>(sortOrder),
+      'rolloverFrom': serializer.toJson<DateTime?>(rolloverFrom),
     };
   }
 
@@ -2774,6 +2812,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
     int? categoryColor,
     double? limitAmount,
     int? sortOrder,
+    Value<DateTime?> rolloverFrom = const Value.absent(),
   }) => BudgetRow(
     modifiedAt: modifiedAt ?? this.modifiedAt,
     deleted: deleted ?? this.deleted,
@@ -2784,6 +2823,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
     categoryColor: categoryColor ?? this.categoryColor,
     limitAmount: limitAmount ?? this.limitAmount,
     sortOrder: sortOrder ?? this.sortOrder,
+    rolloverFrom: rolloverFrom.present ? rolloverFrom.value : this.rolloverFrom,
   );
   BudgetRow copyWithCompanion(BudgetsCompanion data) {
     return BudgetRow(
@@ -2806,6 +2846,9 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
           ? data.limitAmount.value
           : this.limitAmount,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      rolloverFrom: data.rolloverFrom.present
+          ? data.rolloverFrom.value
+          : this.rolloverFrom,
     );
   }
 
@@ -2820,7 +2863,8 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
           ..write('categoryIcon: $categoryIcon, ')
           ..write('categoryColor: $categoryColor, ')
           ..write('limitAmount: $limitAmount, ')
-          ..write('sortOrder: $sortOrder')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('rolloverFrom: $rolloverFrom')
           ..write(')'))
         .toString();
   }
@@ -2836,6 +2880,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
     categoryColor,
     limitAmount,
     sortOrder,
+    rolloverFrom,
   );
   @override
   bool operator ==(Object other) =>
@@ -2849,7 +2894,8 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
           other.categoryIcon == this.categoryIcon &&
           other.categoryColor == this.categoryColor &&
           other.limitAmount == this.limitAmount &&
-          other.sortOrder == this.sortOrder);
+          other.sortOrder == this.sortOrder &&
+          other.rolloverFrom == this.rolloverFrom);
 }
 
 class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
@@ -2862,6 +2908,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
   final Value<int> categoryColor;
   final Value<double> limitAmount;
   final Value<int> sortOrder;
+  final Value<DateTime?> rolloverFrom;
   final Value<int> rowid;
   const BudgetsCompanion({
     this.modifiedAt = const Value.absent(),
@@ -2873,6 +2920,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
     this.categoryColor = const Value.absent(),
     this.limitAmount = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.rolloverFrom = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BudgetsCompanion.insert({
@@ -2885,6 +2933,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
     required int categoryColor,
     required double limitAmount,
     this.sortOrder = const Value.absent(),
+    this.rolloverFrom = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : modifiedAt = Value(modifiedAt),
        id = Value(id),
@@ -2902,6 +2951,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
     Expression<int>? categoryColor,
     Expression<double>? limitAmount,
     Expression<int>? sortOrder,
+    Expression<DateTime>? rolloverFrom,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2914,6 +2964,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
       if (categoryColor != null) 'category_color': categoryColor,
       if (limitAmount != null) 'limit_amount': limitAmount,
       if (sortOrder != null) 'sort_order': sortOrder,
+      if (rolloverFrom != null) 'rollover_from': rolloverFrom,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2928,6 +2979,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
     Value<int>? categoryColor,
     Value<double>? limitAmount,
     Value<int>? sortOrder,
+    Value<DateTime?>? rolloverFrom,
     Value<int>? rowid,
   }) {
     return BudgetsCompanion(
@@ -2940,6 +2992,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
       categoryColor: categoryColor ?? this.categoryColor,
       limitAmount: limitAmount ?? this.limitAmount,
       sortOrder: sortOrder ?? this.sortOrder,
+      rolloverFrom: rolloverFrom ?? this.rolloverFrom,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2974,6 +3027,9 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
+    if (rolloverFrom.present) {
+      map['rollover_from'] = Variable<DateTime>(rolloverFrom.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2992,6 +3048,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
           ..write('categoryColor: $categoryColor, ')
           ..write('limitAmount: $limitAmount, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('rolloverFrom: $rolloverFrom, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -9804,6 +9861,7 @@ typedef $$BudgetsTableCreateCompanionBuilder = BudgetsCompanion Function({
   required int categoryColor,
   required double limitAmount,
   Value<int> sortOrder,
+  Value<DateTime?> rolloverFrom,
   Value<int> rowid,
 });
 typedef $$BudgetsTableUpdateCompanionBuilder = BudgetsCompanion Function({
@@ -9816,6 +9874,7 @@ typedef $$BudgetsTableUpdateCompanionBuilder = BudgetsCompanion Function({
   Value<int> categoryColor,
   Value<double> limitAmount,
   Value<int> sortOrder,
+  Value<DateTime?> rolloverFrom,
   Value<int> rowid,
 });
 
@@ -9870,6 +9929,11 @@ class $$BudgetsTableFilterComposer
 
   ColumnFilters<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get rolloverFrom => $composableBuilder(
+    column: $table.rolloverFrom,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -9927,6 +9991,11 @@ class $$BudgetsTableOrderingComposer
     column: $table.sortOrder,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get rolloverFrom => $composableBuilder(
+    column: $table.rolloverFrom,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$BudgetsTableAnnotationComposer
@@ -9974,6 +10043,11 @@ class $$BudgetsTableAnnotationComposer
 
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get rolloverFrom => $composableBuilder(
+    column: $table.rolloverFrom,
+    builder: (column) => column,
+  );
 }
 
 class $$BudgetsTableTableManager
@@ -10013,6 +10087,7 @@ class $$BudgetsTableTableManager
                 Value<int> categoryColor = const Value.absent(),
                 Value<double> limitAmount = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
+                Value<DateTime?> rolloverFrom = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BudgetsCompanion(
                 modifiedAt: modifiedAt,
@@ -10024,6 +10099,7 @@ class $$BudgetsTableTableManager
                 categoryColor: categoryColor,
                 limitAmount: limitAmount,
                 sortOrder: sortOrder,
+                rolloverFrom: rolloverFrom,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -10037,6 +10113,7 @@ class $$BudgetsTableTableManager
                 required int categoryColor,
                 required double limitAmount,
                 Value<int> sortOrder = const Value.absent(),
+                Value<DateTime?> rolloverFrom = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BudgetsCompanion.insert(
                 modifiedAt: modifiedAt,
@@ -10048,6 +10125,7 @@ class $$BudgetsTableTableManager
                 categoryColor: categoryColor,
                 limitAmount: limitAmount,
                 sortOrder: sortOrder,
+                rolloverFrom: rolloverFrom,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

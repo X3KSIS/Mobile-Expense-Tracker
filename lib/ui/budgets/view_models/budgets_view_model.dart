@@ -21,6 +21,9 @@ typedef BudgetInput = ({
   String name,
   String icon,
   String limit,
+
+  /// Whether what is left carries into the next pay cycle.
+  bool rollover,
 });
 
 /// Why a budget change was refused.
@@ -131,7 +134,7 @@ class BudgetsViewModel extends ChangeNotifier {
   /// What [progress] would have spent by today at an even pace through
   /// the cycle.
   double plannedByToday(BudgetProgress progress) =>
-      progress.budget.limit * cycleFraction;
+      progress.limit * cycleFraction;
 
   /// What can be spent each day across all budgets until payday.
   double get safePerDay => totalRemaining / daysLeft;
@@ -189,7 +192,7 @@ class BudgetsViewModel extends ChangeNotifier {
     return (amount / step).ceil() * step.toDouble();
   }
 
-  double get totalLimit => _progress.fold(0, (sum, p) => sum + p.budget.limit);
+  double get totalLimit => _progress.fold(0, (sum, p) => sum + p.limit);
 
   double get totalSpent => _progress.fold(0, (sum, p) => sum + p.spent);
 
@@ -316,12 +319,18 @@ class BudgetsViewModel extends ChangeNotifier {
         return Result.error(error);
     }
 
+    // Carrying over counts from the cycle it was switched on in.
+    final rolloverFrom = input.rollover
+        ? existing?.rolloverFrom ?? cycle.start
+        : null;
     final budget =
         existing?.copyWith(
           categoryName: category.name,
           categoryIcon: category.icon,
           categoryColor: category.color,
           limit: limit,
+          rolloverFrom: rolloverFrom,
+          clearRollover: rolloverFrom == null,
         ) ??
         Budget(
           id: '',
@@ -329,6 +338,7 @@ class BudgetsViewModel extends ChangeNotifier {
           categoryIcon: category.icon,
           categoryColor: category.color,
           limit: limit,
+          rolloverFrom: rolloverFrom,
         );
     final result = await _budgetRepository.saveBudget(budget);
     return switch (result) {

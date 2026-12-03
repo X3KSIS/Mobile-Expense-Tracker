@@ -1,6 +1,7 @@
 import 'bill.dart';
 import 'bill_match.dart';
 import 'budget.dart';
+import 'budget_progress.dart';
 import 'detected_payment.dart';
 import 'recurring_payment.dart';
 import 'transaction.dart';
@@ -130,6 +131,9 @@ abstract final class SpendingNotifications {
     final key = _day(start);
     for (final budget in budgets) {
       if (budget.limit <= 0) continue;
+      // Includes what a rolling-over budget carried in.
+      final carried = BudgetProgress.carriedInto(budget, transactions, start);
+      final limit = budget.limit + carried;
       final spending =
           transactions
               .where(
@@ -146,19 +150,21 @@ abstract final class SpendingNotifications {
       DateTime? wentOver;
       for (final t in spending) {
         spent += t.amount;
-        if (reachedWarning == null && spent >= budget.limit * alertAt) {
+        if (reachedWarning == null && spent >= limit * alertAt) {
           reachedWarning = t.date;
         }
-        if (wentOver == null && spent > budget.limit) wentOver = t.date;
+        if (wentOver == null && spent > limit) wentOver = t.date;
       }
-      final percent = (spent / budget.limit * 100).round();
+      final percent = limit > 0
+          ? (spent / limit * 100).round()
+          : (100 + spent / budget.limit * 100).round();
       if (wentOver != null) {
         yield AppNotification(
           id: 'over:${budget.id}:$key',
           kind: NotificationKind.overBudget,
           subject: budget.categoryName,
           at: wentOver,
-          amount: spent - budget.limit,
+          amount: spent - (limit < 0 ? 0 : limit),
           percent: percent,
         );
       } else if (reachedWarning != null) {

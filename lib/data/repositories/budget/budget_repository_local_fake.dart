@@ -41,13 +41,7 @@ class BudgetRepositoryLocalFake extends BudgetRepository {
   Future<Result<Budget>> saveBudget(Budget budget) async {
     await Future<void>.delayed(delay);
     final saved = budget.id.isEmpty
-        ? Budget(
-            id: 'b-new-${_nextId++}',
-            categoryName: budget.categoryName,
-            categoryIcon: budget.categoryIcon,
-            categoryColor: budget.categoryColor,
-            limit: budget.limit,
-          )
+        ? budget.copyWith(id: 'b-new-${_nextId++}')
         : budget;
     final index = _budgets.indexWhere((b) => b.id == saved.id);
     if (index == -1) {

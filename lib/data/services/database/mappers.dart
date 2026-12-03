@@ -136,6 +136,7 @@ extension BudgetRowMapping on BudgetRow {
     categoryIcon: categoryIcon,
     categoryColor: categoryColor,
     limit: limitAmount,
+    rolloverFrom: rolloverFrom,
   );
 }
 
@@ -150,6 +151,7 @@ extension BudgetToRow on Budget {
     categoryColor: categoryColor,
     limitAmount: limit,
     sortOrder: Value(sortOrder),
+    rolloverFrom: Value(rolloverFrom),
     modifiedAt: modifiedAt,
     dirty: const Value(true),
   );

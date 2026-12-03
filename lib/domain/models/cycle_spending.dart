@@ -113,9 +113,13 @@ class CycleSpending {
       );
     }
     final progress = {
+      // Everything up to now, so budgets that roll over see earlier cycles.
       for (final p in BudgetProgress.forPeriod(
         budgets,
-        thisCycle,
+        [
+          for (final t in expenses)
+            if (!t.date.isAfter(now)) t,
+        ],
         cycle.start,
         cycle.end,
         alertAt: alertAt,

@@ -195,6 +195,14 @@ void main() {
     final first = _ok(await repo.getBudgets()).first;
     await repo.saveBudget(first.copyWith(limit: 300));
     expect(_ok(await repo.getBudgets()).first.limit, 300);
+
+    // Carrying over is kept, and switched off again.
+    final from = DateTime(2026, 11, 25);
+    await repo.saveBudget(first.copyWith(rolloverFrom: from));
+    expect(_ok(await repo.getBudgets()).first.rolloverFrom, from);
+    final rolling = _ok(await repo.getBudgets()).first;
+    await repo.saveBudget(rolling.copyWith(clearRollover: true));
+    expect(_ok(await repo.getBudgets()).first.rolloverFrom, isNull);
   });
 
   group('accounts', () {

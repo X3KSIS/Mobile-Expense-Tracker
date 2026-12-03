@@ -12,6 +12,7 @@ import '../../core/ui/icon_field.dart';
 import '../../core/ui/labeled_text_field.dart';
 import '../../core/ui/primary_button.dart';
 import '../view_models/budgets_view_model.dart';
+import 'rollover_switch.dart';
 
 /// Opens the add (when [budget] is null) or edit budget sheet.
 Future<void> showBudgetSheet(
@@ -71,6 +72,7 @@ class _BudgetSheetState extends State<BudgetSheet> {
       _ => '',
     },
   );
+  late bool _rollover = widget.budget?.rollsOver ?? false;
   late String _icon =
       widget.budget?.categoryIcon ?? widget.initialCategory?.icon ?? 'other';
   late final List<TransactionCategory> _categories =
@@ -136,6 +138,7 @@ class _BudgetSheetState extends State<BudgetSheet> {
       name: _name.text,
       icon: _icon,
       limit: _limit.text,
+      rollover: _rollover,
     ));
   }
 
@@ -219,7 +222,7 @@ class _BudgetSheetState extends State<BudgetSheet> {
                 ),
                 const SizedBox(height: Dimens.gapL),
                 LabeledTextField(
-                  label: 'Monthly limit (ZMW)',
+                  label: 'Limit per pay cycle (ZMW)',
                   controller: _limit,
                   hint: 'e.g. 1,500',
                   prefixIcon: Icons.payments_outlined,
@@ -228,6 +231,11 @@ class _BudgetSheetState extends State<BudgetSheet> {
                   ),
                   validator: vm.validateLimit,
                   onFieldSubmitted: (_) => _submit(),
+                ),
+                const SizedBox(height: Dimens.gapM),
+                RolloverSwitch(
+                  value: _rollover,
+                  onChanged: (on) => setState(() => _rollover = on),
                 ),
                 const SizedBox(height: Dimens.gapL),
                 IconField(
