@@ -68,12 +68,13 @@ Session 16 worked through the user's list from phone screenshots (custom budgets
   13. `20261203000000_budget_rollover.sql`: `budgets.rollover_from`. Applied.
   14. `20261203010000_shopping_lists.sql`: `shopping_lists` and `grocery_items.list_id`. Applied.
   15. `20261203020000_debts.sql`: `debts`, `debt_payments` and `profiles.debts_enabled`. Applied.
+  16. `20261204000000_fixed_budgets.sql`: `budgets.fixed`. Applied (4 Dec).
 - **An unapplied migration breaks all sync** (the app shows "Couldn't sync"). Check a table or column with `curl -H "apikey: <publishable key>" <url>/rest/v1/<table>?select=<col>&limit=1`: PGRST205 or 42703 means missing, 42501 (permission denied) means it exists.
 - **Edge Function** `sign-in-with-username` (`supabase/functions/`), deployed with Verify JWT off.
 - **New tables need explicit grants** (`grant select, insert, update ... to authenticated`): this project grants nothing by default.
 - **Config:** URL and publishable key are built into `SupabaseConfig`. Never put the secret or service_role key in the app.
 - **Email:** custom SMTP through Brevo (free plan, 300 a day): login `c5a96b001@smtp-brevo.com`, sender paulmubanga6@gmail.com, Brevo's IP blocking for SMTP keys turned off (Supabase's sending addresses aren't fixed). Templates in `supabase/templates/` (code only). Supabase rate limit 30 emails an hour. If emails fail, read Authentication logs: the `/recover` or `/signup` entry's `error` field ("535 Authentication failed" means the SMTP key in Supabase is wrong). Claude never types the SMTP key; the user pastes it. Setup: `supabase/README.md`, section 3.
-- **Device database:** Drift schema version 15.
+- **Device database:** Drift schema version 16.
 
 ### How to run and check
 
@@ -358,3 +359,14 @@ Session 16 worked through the user's list from phone screenshots (custom budgets
 2. Build the next screen: Activity (full transactions list) or Add transaction (`/add`). "See all", "+" and the quick actions already lead there.
 3. Notifications screen (bell currently shows "coming soon").
 4. Later phases: Firebase Auth (replaces the splash `TODO(auth)` and the hard-coded user name), Drift offline storage, Django REST sync, `fl_chart` reports.
+
+## Session 19: 4 Dec 2026
+
+- **Fixed costs are paid or not paid, never per day** (asked for: rent and subscriptions like Claude, Netflix, Spotify shouldn't be worked out per day). A budget can be marked **"Paid in one go"** (`Budget.fixed`, Drift schema 16, migration 16 `budgets.fixed`). A fixed budget:
+  - shows Not paid / Part paid / Paid (`BudgetProgress.paymentStatus`, paid within 5 % so a subscription charged a little under still counts) with a plain bar: no pace marker, no "Left per day" or "Spent per day";
+  - has "Mark paid · ZMW …" in its expanded card, which records what is still to pay as an expense today from the default wallet;
+  - never carries over, never raises near-limit or over-budget alerts, and reads "paid" / "not paid yet" in Home's Where it went.
+- Budgets summary: the per-day figure covers day-to-day budgets only, with "ZMW … of bills still to pay" beneath.
+- Home "Safe to spend today" keeps aside what fixed costs still need before payday (`FixedCosts.toPay`: unpaid fixed budgets, plus each time a bill falls due before payday, overdue included, not counting a bill under a fixed budget's category twice), and leaves payments of them out of the daily average (`FixedCosts.isPayment`), so rent day doesn't look like an expensive day. The footer says "After ZMW … of bills still to pay"; "Bills need it all" when they do.
+- 474 tests, analyze clean. Migration 16 applied 4 Dec (run from the SQL Editor through Claude in Chrome). Not yet checked on the phone.
+- **Data privacy (user's decision: option 1).** No app-level encryption: data is encrypted in transit and at rest on Supabase, but the project owner can read it in the dashboard. The app says so in Profile → Help → "Who can see my data?". Help also explains "Paid in one go" and the new safe-to-spend. Still to do by the user: two-factor sign-in on the Supabase account.
