@@ -33,8 +33,9 @@ const List<_Answer> _answers = [
   (
     question: 'What is "safe to spend"?',
     answer:
-        'What is left in your wallets, shared over the days until your '
-        'next payday. Set your payday in Preferences.',
+        'What is left in your wallets, after the bills and fixed costs '
+        'still to pay before payday, shared over the days until your next '
+        'payday. Set your payday in Preferences.',
   ),
   (
     question: 'How do budgets work?',
@@ -42,7 +43,8 @@ const List<_Answer> _answers = [
         'Each budget is a limit for one category from payday to payday. '
         'The line on each bar marks where spending would be at an even '
         'pace today. Not budgeted yet suggests limits from what you '
-        'usually spend.',
+        'usually spend. Switch on "Paid in one go" for rent and '
+        'subscriptions: they show as paid or not paid instead of per day.',
   ),
   (
     question: 'Is my data saved if I lose my phone?',
@@ -50,6 +52,15 @@ const List<_Answer> _answers = [
         'Everything is saved on your phone first, so the app works '
         'offline, and copied to your account when you are online. Sign in '
         'on a new phone to get it back. Profile shows when it last synced.',
+  ),
+  (
+    question: 'Who can see my data?',
+    answer:
+        'Other users never can: your account only opens your own data. It '
+        'travels encrypted and is stored encrypted on the server. The '
+        'person who runs the app can technically see the data on the '
+        'server to keep it working, but does not look at it. Your password '
+        'is stored scrambled, so nobody can read it.',
   ),
   (
     question: 'How do I keep my money private?',
