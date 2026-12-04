@@ -1,0 +1,6 @@
+# Copy to android/key.properties (never commit that file) and fill in.
+# See RELEASING.md. storeFile is relative to android/app/.
+storePassword=<the keystore password you chose>
+keyPassword=<the key password you chose, often the same>
+keyAlias=upload
+storeFile=C:/Users/<you>/keys/expensetracker-upload.jks

@@ -1,4 +1,4 @@
-package com.example.flutter_expensetracker
+package com.x3ksis.expensetracker
 
 import android.content.Intent
 import android.net.Uri

@@ -22,7 +22,7 @@ class DetectedPaymentRepositoryNotifications extends DetectedPaymentRepository {
   DetectedPaymentRepositoryNotifications(
     this._db, {
     this.client = const NotificationListenerClient(),
-    this.ownPackage = 'com.example.flutter_expensetracker',
+    this.ownPackage = 'com.x3ksis.expensetracker',
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now {
     _tableUpdates = _db

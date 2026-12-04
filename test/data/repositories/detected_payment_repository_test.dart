@@ -110,7 +110,7 @@ void main() {
     final client = _FakeClient(
       tray: [
         _sms(payment, removed: true),
-        _sms(payment, package: 'com.example.flutter_expensetracker'),
+        _sms(payment, package: 'com.x3ksis.expensetracker'),
       ],
     );
     final repo = DetectedPaymentRepositoryNotifications(db(), client: client);
