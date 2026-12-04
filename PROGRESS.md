@@ -84,7 +84,7 @@ Session 16 worked through the user's list from phone screenshots (custom budgets
 - **Release builds:** `android/app/proguard-rules.pro` tells R8 to ignore ML Kit's Chinese, Devanagari, Japanese and Korean recognisers (only Latin is bundled).
 - **Android build settings in place:** NDK 30.0.16248370; Kotlin in-process, no incremental builds; `FlutterFragmentActivity` (app lock); core library desugaring and the notification receivers.
 - **`flutter_local_notifications` is pinned to ^22** (23 needs compileSdk 37, beyond AGP 9.1). Don't upgrade it without moving the Android build to SDK 37.
-- **Reading the phone's database:** `adb exec-out run-as com.example.flutter_expensetracker cat app_flutter/expense_tracker.sqlite > phone.sqlite` (`adb` is `%LOCALAPPDATA%\Android\sdk\platform-tools\adb.exe`). Don't take phone screenshots.
+- **Reading the phone's database:** `adb exec-out run-as com.x3ksis.expensetracker cat app_flutter/expense_tracker.sqlite > phone.sqlite` (`adb` is `%LOCALAPPDATA%\Android\sdk\platform-tools\adb.exe`). Don't take phone screenshots.
 - **Checking screens without the phone:** a throwaway golden test in `test/` loads the fonts with `FontLoader('PlusJakartaSans')` from `assets/fonts/`, renders into `build/shots/` with `--update-goldens`, then gets deleted. Icons show as squares there (no icon font); that's expected.
 - **Layout tests must load the real font:** the default test font has different metrics and hid a 1px overflow (`test/ui/reports/report_widgets_test.dart` shows how).
 
@@ -105,7 +105,7 @@ Session 16 worked through the user's list from phone screenshots (custom budgets
 
 ### Pick up next
 
-1. **Distribution (when the user wants it):** a permanent release key (`keytool`, `key.properties` kept out of git; the user types the password), a real app id instead of `com.example…`, and an app bundle for the Play Store.
+1. **Distribution:** app id `com.x3ksis.expensetracker` and release signing from `android/key.properties` are set up (see `RELEASING.md`); the user creates the key with `keytool` and backs it up. Next: Google Play internal testing (US$25 account) so Play Protect and Samsung Auto Blocker stop blocking installs.
 2. **Next features to consider:**
    - **Own email domain** for the code emails (open issue 3).
 3. **Later:** direct MoMo and bank APIs wait for the institutions (the seam is ready).
@@ -119,7 +119,7 @@ Session 16 worked through the user's list from phone screenshots (custom budgets
 - Drift schema 15, migration 15. Migrations 12 to 15 applied (a re-runnable combined script; the first paste hadn't taken).
 - **Phone permissions** (asked for: make sure the user allows everything the app needs). `PermissionRepository` (`PermissionRepositoryPhone`, rechecks on app resume) covers notification access (payment messages), showing notifications (reminders; POST_NOTIFICATIONS) and no battery restriction (new `expense_tracker/battery` channel in `MainActivity`, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS). Profile → App → Phone permissions lists each with Allowed / Not allowed and Allow; Home shows "Allow N phone permissions" until all are allowed. Camera, photos and fingerprint need no grant. The app reads payment SMS through their notifications; it has no READ_SMS.
 - 462 tests, analyze clean. Release APK installed on the phone.
-- **Sharing with friends (not the Play Store, for now):** send the APK directly. `flutter build apk --release --split-per-abi` gives `app-arm64-v8a-release.apk` (~37 MB, almost every phone) and `app-armeabi-v7a-release.apk` (~30 MB, old 32-bit phones); `app-release.apk` (~98 MB) holds all three and installs anywhere. `x86_64` is for emulators only. The release build is still signed with this computer's debug key and the app id is `com.example.flutter_expensetracker`: fine for friends, but a permanent release key (and a real app id, before the Play Store) is the next step if the user wants it.
+- **Sharing with friends (not the Play Store, for now):** send the APK directly. `flutter build apk --release --split-per-abi` gives `app-arm64-v8a-release.apk` (~37 MB, almost every phone) and `app-armeabi-v7a-release.apk` (~30 MB, old 32-bit phones); `app-release.apk` (~98 MB) holds all three and installs anywhere. `x86_64` is for emulators only. (Until 4 Dec the build was debug-signed as `com.example.flutter_expensetracker`; see Session 19.)
 
 ## Session 17: 3 Dec 2026
 
@@ -373,3 +373,8 @@ Session 16 worked through the user's list from phone screenshots (custom budgets
 - **Data privacy (user's decision: option 1).** No app-level encryption: data is encrypted in transit and at rest on Supabase, but the project owner can read it in the dashboard. The app says so in Profile → Help → "Who can see my data?". Help also explains "Paid in one go" and the new safe-to-spend. Still to do by the user: two-factor sign-in on the Supabase account.
 - **Security pass** (asked for: what can improve security). Server side checked: RLS on every table, no service_role key in the app, security definer functions pin `search_path`, `supabase.json` ignored. Android backup turned off (`allowBackup="false"` plus `data_extraction_rules.xml` excluding everything from cloud backup and phone-to-phone transfer), so the on-phone database and session can't be copied off the phone. Still open for the user: Supabase 2FA, server-side password minimum, a permanent release key and real app id.
 - **Security Advisor** (4 Dec): 0 errors, 4 warnings. `sync_guard` without a fixed search_path and `handle_new_user` callable by anon and signed-in users are fixed in migration 17 (applied; check returned true, true). Rerun: 0 errors, 1 warning left, "Leaked password protection disabled", which needs the Pro plan. Worth confirming a new sign-up still gets its profile, categories and Cash wallet.
+- **Phones flagging the APK as malicious** (Play Protect, Samsung Knox). Causes: notification access (a permission banking malware abuses) on a sideloaded finance app, the debug key and `com.example` id, the battery-exemption permission, and Samsung Auto Blocker, which blocks every non-store app. Done:
+  - Battery: `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` removed; Allow opens the phone's battery optimisation list and the page says what to pick.
+  - **App id is now `com.x3ksis.expensetracker`** (namespace and Kotlin package too; `ownPackage` in the notification reader matches). Old installs must be uninstalled once; data syncs back.
+  - Release signing reads `android/key.properties` (template `android/key.properties.example`; `key.properties` and `*.jks` ignored); without it release builds warn and use the debug key. **The user still has to create the key** (keytool command in `RELEASING.md`) and back it up.
+  - `RELEASING.md`: app id, key, building, why phones warn, Auto Blocker, Play Protect appeal with SHA-256, Play internal testing as the lasting fix.
