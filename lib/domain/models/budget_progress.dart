@@ -17,6 +17,18 @@ enum BudgetStatus {
   overLimit,
 }
 
+/// Where a fixed budget (rent, a subscription) stands this cycle.
+enum PaymentStatus {
+  /// Nothing paid yet.
+  notPaid,
+
+  /// Some of it paid, some still to pay.
+  partlyPaid,
+
+  /// Paid in full.
+  paid,
+}
+
 /// How much of a [Budget] has been spent in one pay cycle (or month).
 class BudgetProgress {
   const BudgetProgress({
@@ -67,9 +79,33 @@ class BudgetProgress {
   /// Amount over the limit, never negative.
   double get overBy => spent > limit ? spent - limit : 0;
 
-  bool get isOverLimit => spent > limit;
+  /// A fixed budget counts as paid once what is still owed is within this
+  /// share of its limit, so a subscription charged a few kwacha under
+  /// (exchange rates move) still reads as paid.
+  static const double paidTolerance = 0.05;
 
-  bool get needsAttention => percentUsed >= alertAt;
+  /// Paid in one go (rent, a subscription) rather than spent day by day.
+  bool get isFixed => budget.fixed;
+
+  /// Whether spending went past the limit. Never for a fixed budget: paying
+  /// a bill that cost a little more is not overspending.
+  bool get isOverLimit => !isFixed && spent > limit;
+
+  /// Whether to warn about this budget. Never for a fixed budget: paying it
+  /// uses all of it by design.
+  bool get needsAttention => !isFixed && percentUsed >= alertAt;
+
+  /// Whether a fixed budget is paid this cycle.
+  PaymentStatus get paymentStatus {
+    if (spent <= 0) return PaymentStatus.notPaid;
+    if (remaining <= limit * paidTolerance) return PaymentStatus.paid;
+    return PaymentStatus.partlyPaid;
+  }
+
+  /// What is still to pay on a fixed budget this cycle; zero once it is
+  /// paid, and always zero for a budget spent day by day.
+  double get toPay =>
+      isFixed && paymentStatus != PaymentStatus.paid ? remaining : 0;
 
   BudgetStatus get status {
     if (isOverLimit) return BudgetStatus.overLimit;

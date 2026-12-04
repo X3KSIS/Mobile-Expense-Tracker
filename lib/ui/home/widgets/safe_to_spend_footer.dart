@@ -8,8 +8,9 @@ import '../../core/themes/theme.dart';
 import '../../core/ui/animated_number.dart';
 import '../../core/ui/status_badge.dart';
 
-/// The hero card's last line: what is safe to spend today with its status,
-/// and the days to payday (tap to change the payday).
+/// The hero card's last line: what is safe to spend today with its status
+/// (after the bills and fixed costs still to pay before payday), and the
+/// days to payday (tap to change the payday).
 class SafeToSpendFooter extends StatelessWidget {
   const SafeToSpendFooter({
     super.key,
@@ -31,6 +32,10 @@ class SafeToSpendFooter extends StatelessWidget {
       ForecastStatus.onTrack => (StatusTone.success, 'On track'),
       ForecastStatus.tight => (StatusTone.warning, 'Tight'),
       ForecastStatus.short => (StatusTone.danger, 'Runs short'),
+      ForecastStatus.empty when forecast.billsTakeItAll => (
+        StatusTone.danger,
+        'Bills need it all',
+      ),
       ForecastStatus.empty => (StatusTone.danger, 'Empty'),
     };
     final until = forecast.cycle.isCalendarMonth ? 'month end' : 'payday';
@@ -80,6 +85,19 @@ class SafeToSpendFooter extends StatelessWidget {
                   ],
                 ),
               ),
+              if (forecast.toPay > 0) ...[
+                const SizedBox(height: 2),
+                Text(
+                  hideAmounts
+                      ? 'After bills still to pay'
+                      : 'After ${formatZmw(forecast.toPay)} of bills still '
+                            'to pay',
+                  style: context.text.caption.copyWith(
+                    color: colors.textOnNavyMuted,
+                  ),
+                  maxLines: 2,
+                ),
+              ],
             ],
           ),
         ),

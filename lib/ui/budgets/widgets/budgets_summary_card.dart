@@ -9,8 +9,9 @@ import '../../core/ui/mesh_gradient_box.dart';
 import 'budget_bar.dart';
 
 /// Navy card with what was spent against all budgets this cycle: the bar
-/// with its "today" marker, what is left and what that allows per day
-/// until payday, and how many budgets need attention.
+/// with its "today" marker, what is left and what the day-to-day budgets
+/// allow per day until payday, what fixed costs (rent, subscriptions) are
+/// still to pay, and how many budgets need attention.
 class BudgetsSummaryCard extends StatelessWidget {
   const BudgetsSummaryCard({
     super.key,
@@ -21,6 +22,7 @@ class BudgetsSummaryCard extends StatelessWidget {
     required this.cycleFraction,
     required this.safePerDay,
     required this.daysLeft,
+    this.fixedToPay = 0,
     required this.attentionCount,
   });
 
@@ -29,11 +31,28 @@ class BudgetsSummaryCard extends StatelessWidget {
   final double remaining;
   final double percentUsed;
   final double cycleFraction;
-  final double safePerDay;
+  /// What the day-to-day budgets allow per day, or null when every budget
+  /// is paid in one go.
+  final double? safePerDay;
   final int daysLeft;
+
+  /// Still to pay this cycle on budgets paid in one go.
+  final double fixedToPay;
 
   /// Budgets near or over their limit.
   final int attentionCount;
+
+  /// What the left-over money means: per day for the day-to-day budgets,
+  /// and what fixed costs still need.
+  List<String> _lines() {
+    final days = '$daysLeft day${daysLeft == 1 ? '' : 's'}';
+    return [
+      if (safePerDay case final perDay?)
+        '${formatZmw(perDay)} a day for $days'
+            '${fixedToPay > 0 ? ' on day-to-day budgets' : ''}',
+      if (fixedToPay > 0) '${formatZmw(fixedToPay)} of bills still to pay',
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -111,12 +130,10 @@ class BudgetsSummaryCard extends StatelessWidget {
                         color: colors.textOnNavy,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${formatZmw(safePerDay)} a day for '
-                      '$daysLeft day${daysLeft == 1 ? '' : 's'}',
-                      style: muted,
-                    ),
+                    for (final line in _lines()) ...[
+                      const SizedBox(height: 2),
+                      Text(line, style: muted),
+                    ],
                   ],
                 ),
               ),

@@ -2534,6 +2534,19 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, BudgetRow> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _fixedMeta = const VerificationMeta('fixed');
+  @override
+  late final GeneratedColumn<bool> fixed = GeneratedColumn<bool>(
+    'fixed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("fixed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     modifiedAt,
@@ -2546,6 +2559,7 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, BudgetRow> {
     limitAmount,
     sortOrder,
     rolloverFrom,
+    fixed,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2643,6 +2657,12 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, BudgetRow> {
         ),
       );
     }
+    if (data.containsKey('fixed')) {
+      context.handle(
+        _fixedMeta,
+        fixed.isAcceptableOrUnknown(data['fixed']!, _fixedMeta),
+      );
+    }
     return context;
   }
 
@@ -2692,6 +2712,10 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, BudgetRow> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}rollover_from'],
       ),
+      fixed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}fixed'],
+      )!,
     );
   }
 
@@ -2720,6 +2744,10 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
   /// Start of the pay cycle in which carrying over was switched on; null
   /// when the budget starts fresh every cycle.
   final DateTime? rolloverFrom;
+
+  /// Paid in one go each cycle (rent, subscriptions) rather than spent
+  /// day by day.
+  final bool fixed;
   const BudgetRow({
     required this.modifiedAt,
     required this.deleted,
@@ -2731,6 +2759,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
     required this.limitAmount,
     required this.sortOrder,
     this.rolloverFrom,
+    required this.fixed,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2747,6 +2776,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
     if (!nullToAbsent || rolloverFrom != null) {
       map['rollover_from'] = Variable<DateTime>(rolloverFrom);
     }
+    map['fixed'] = Variable<bool>(fixed);
     return map;
   }
 
@@ -2764,6 +2794,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
       rolloverFrom: rolloverFrom == null && nullToAbsent
           ? const Value.absent()
           : Value(rolloverFrom),
+      fixed: Value(fixed),
     );
   }
 
@@ -2783,6 +2814,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
       limitAmount: serializer.fromJson<double>(json['limitAmount']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       rolloverFrom: serializer.fromJson<DateTime?>(json['rolloverFrom']),
+      fixed: serializer.fromJson<bool>(json['fixed']),
     );
   }
   @override
@@ -2799,6 +2831,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
       'limitAmount': serializer.toJson<double>(limitAmount),
       'sortOrder': serializer.toJson<int>(sortOrder),
       'rolloverFrom': serializer.toJson<DateTime?>(rolloverFrom),
+      'fixed': serializer.toJson<bool>(fixed),
     };
   }
 
@@ -2813,6 +2846,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
     double? limitAmount,
     int? sortOrder,
     Value<DateTime?> rolloverFrom = const Value.absent(),
+    bool? fixed,
   }) => BudgetRow(
     modifiedAt: modifiedAt ?? this.modifiedAt,
     deleted: deleted ?? this.deleted,
@@ -2824,6 +2858,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
     limitAmount: limitAmount ?? this.limitAmount,
     sortOrder: sortOrder ?? this.sortOrder,
     rolloverFrom: rolloverFrom.present ? rolloverFrom.value : this.rolloverFrom,
+    fixed: fixed ?? this.fixed,
   );
   BudgetRow copyWithCompanion(BudgetsCompanion data) {
     return BudgetRow(
@@ -2849,6 +2884,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
       rolloverFrom: data.rolloverFrom.present
           ? data.rolloverFrom.value
           : this.rolloverFrom,
+      fixed: data.fixed.present ? data.fixed.value : this.fixed,
     );
   }
 
@@ -2864,7 +2900,8 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
           ..write('categoryColor: $categoryColor, ')
           ..write('limitAmount: $limitAmount, ')
           ..write('sortOrder: $sortOrder, ')
-          ..write('rolloverFrom: $rolloverFrom')
+          ..write('rolloverFrom: $rolloverFrom, ')
+          ..write('fixed: $fixed')
           ..write(')'))
         .toString();
   }
@@ -2881,6 +2918,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
     limitAmount,
     sortOrder,
     rolloverFrom,
+    fixed,
   );
   @override
   bool operator ==(Object other) =>
@@ -2895,7 +2933,8 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
           other.categoryColor == this.categoryColor &&
           other.limitAmount == this.limitAmount &&
           other.sortOrder == this.sortOrder &&
-          other.rolloverFrom == this.rolloverFrom);
+          other.rolloverFrom == this.rolloverFrom &&
+          other.fixed == this.fixed);
 }
 
 class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
@@ -2909,6 +2948,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
   final Value<double> limitAmount;
   final Value<int> sortOrder;
   final Value<DateTime?> rolloverFrom;
+  final Value<bool> fixed;
   final Value<int> rowid;
   const BudgetsCompanion({
     this.modifiedAt = const Value.absent(),
@@ -2921,6 +2961,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
     this.limitAmount = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.rolloverFrom = const Value.absent(),
+    this.fixed = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BudgetsCompanion.insert({
@@ -2934,6 +2975,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
     required double limitAmount,
     this.sortOrder = const Value.absent(),
     this.rolloverFrom = const Value.absent(),
+    this.fixed = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : modifiedAt = Value(modifiedAt),
        id = Value(id),
@@ -2952,6 +2994,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
     Expression<double>? limitAmount,
     Expression<int>? sortOrder,
     Expression<DateTime>? rolloverFrom,
+    Expression<bool>? fixed,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2965,6 +3008,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
       if (limitAmount != null) 'limit_amount': limitAmount,
       if (sortOrder != null) 'sort_order': sortOrder,
       if (rolloverFrom != null) 'rollover_from': rolloverFrom,
+      if (fixed != null) 'fixed': fixed,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2980,6 +3024,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
     Value<double>? limitAmount,
     Value<int>? sortOrder,
     Value<DateTime?>? rolloverFrom,
+    Value<bool>? fixed,
     Value<int>? rowid,
   }) {
     return BudgetsCompanion(
@@ -2993,6 +3038,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
       limitAmount: limitAmount ?? this.limitAmount,
       sortOrder: sortOrder ?? this.sortOrder,
       rolloverFrom: rolloverFrom ?? this.rolloverFrom,
+      fixed: fixed ?? this.fixed,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3030,6 +3076,9 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
     if (rolloverFrom.present) {
       map['rollover_from'] = Variable<DateTime>(rolloverFrom.value);
     }
+    if (fixed.present) {
+      map['fixed'] = Variable<bool>(fixed.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3049,6 +3098,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
           ..write('limitAmount: $limitAmount, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('rolloverFrom: $rolloverFrom, ')
+          ..write('fixed: $fixed, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -11551,6 +11601,7 @@ typedef $$BudgetsTableCreateCompanionBuilder = BudgetsCompanion Function({
   required double limitAmount,
   Value<int> sortOrder,
   Value<DateTime?> rolloverFrom,
+  Value<bool> fixed,
   Value<int> rowid,
 });
 typedef $$BudgetsTableUpdateCompanionBuilder = BudgetsCompanion Function({
@@ -11564,6 +11615,7 @@ typedef $$BudgetsTableUpdateCompanionBuilder = BudgetsCompanion Function({
   Value<double> limitAmount,
   Value<int> sortOrder,
   Value<DateTime?> rolloverFrom,
+  Value<bool> fixed,
   Value<int> rowid,
 });
 
@@ -11623,6 +11675,11 @@ class $$BudgetsTableFilterComposer
 
   ColumnFilters<DateTime> get rolloverFrom => $composableBuilder(
     column: $table.rolloverFrom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get fixed => $composableBuilder(
+    column: $table.fixed,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -11685,6 +11742,11 @@ class $$BudgetsTableOrderingComposer
     column: $table.rolloverFrom,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get fixed => $composableBuilder(
+    column: $table.fixed,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$BudgetsTableAnnotationComposer
@@ -11737,6 +11799,9 @@ class $$BudgetsTableAnnotationComposer
     column: $table.rolloverFrom,
     builder: (column) => column,
   );
+
+  GeneratedColumn<bool> get fixed =>
+      $composableBuilder(column: $table.fixed, builder: (column) => column);
 }
 
 class $$BudgetsTableTableManager
@@ -11777,6 +11842,7 @@ class $$BudgetsTableTableManager
                 Value<double> limitAmount = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<DateTime?> rolloverFrom = const Value.absent(),
+                Value<bool> fixed = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BudgetsCompanion(
                 modifiedAt: modifiedAt,
@@ -11789,6 +11855,7 @@ class $$BudgetsTableTableManager
                 limitAmount: limitAmount,
                 sortOrder: sortOrder,
                 rolloverFrom: rolloverFrom,
+                fixed: fixed,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -11803,6 +11870,7 @@ class $$BudgetsTableTableManager
                 required double limitAmount,
                 Value<int> sortOrder = const Value.absent(),
                 Value<DateTime?> rolloverFrom = const Value.absent(),
+                Value<bool> fixed = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BudgetsCompanion.insert(
                 modifiedAt: modifiedAt,
@@ -11815,6 +11883,7 @@ class $$BudgetsTableTableManager
                 limitAmount: limitAmount,
                 sortOrder: sortOrder,
                 rolloverFrom: rolloverFrom,
+                fixed: fixed,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

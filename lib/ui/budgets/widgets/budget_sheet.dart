@@ -8,11 +8,12 @@ import '../../core/themes/colors.dart';
 import '../../core/themes/dimens.dart';
 import '../../core/themes/theme.dart';
 import '../../core/ui/category_picker.dart';
+import '../../core/ui/expandable_section.dart';
 import '../../core/ui/icon_field.dart';
 import '../../core/ui/labeled_text_field.dart';
 import '../../core/ui/primary_button.dart';
 import '../view_models/budgets_view_model.dart';
-import 'rollover_switch.dart';
+import 'option_switch.dart';
 
 /// Opens the add (when [budget] is null) or edit budget sheet.
 Future<void> showBudgetSheet(
@@ -73,6 +74,7 @@ class _BudgetSheetState extends State<BudgetSheet> {
     },
   );
   late bool _rollover = widget.budget?.rollsOver ?? false;
+  late bool _fixed = widget.budget?.fixed ?? false;
   late String _icon =
       widget.budget?.categoryIcon ?? widget.initialCategory?.icon ?? 'other';
   late final List<TransactionCategory> _categories =
@@ -138,7 +140,8 @@ class _BudgetSheetState extends State<BudgetSheet> {
       name: _name.text,
       icon: _icon,
       limit: _limit.text,
-      rollover: _rollover,
+      rollover: _rollover && !_fixed,
+      fixed: _fixed,
     ));
   }
 
@@ -222,7 +225,9 @@ class _BudgetSheetState extends State<BudgetSheet> {
                 ),
                 const SizedBox(height: Dimens.gapL),
                 LabeledTextField(
-                  label: 'Limit per pay cycle (ZMW)',
+                  label: _fixed
+                      ? 'Amount each pay cycle (ZMW)'
+                      : 'Limit per pay cycle (ZMW)',
                   controller: _limit,
                   hint: 'e.g. 1,500',
                   prefixIcon: Icons.payments_outlined,
@@ -233,9 +238,32 @@ class _BudgetSheetState extends State<BudgetSheet> {
                   onFieldSubmitted: (_) => _submit(),
                 ),
                 const SizedBox(height: Dimens.gapM),
-                RolloverSwitch(
-                  value: _rollover,
-                  onChanged: (on) => setState(() => _rollover = on),
+                OptionSwitch(
+                  icon: Icons.event_available_outlined,
+                  title: 'Paid in one go',
+                  subtitle: _fixed
+                      ? 'Like rent or Netflix: shows as paid or not paid, '
+                            'never per day'
+                      : 'Spent bit by bit through the cycle',
+                  value: _fixed,
+                  onChanged: (on) => setState(() => _fixed = on),
+                ),
+                // A fixed cost is paid in full each cycle: nothing to carry.
+                ExpandableSection(
+                  expanded: !_fixed,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: Dimens.gapM),
+                    child: OptionSwitch(
+                      icon: Icons.redo_rounded,
+                      title: "Carry over what's left",
+                      subtitle: _rollover
+                          ? 'Money left at payday adds to the next limit; '
+                                'going over takes from it'
+                          : 'The limit starts fresh every payday',
+                      value: _rollover,
+                      onChanged: (on) => setState(() => _rollover = on),
+                    ),
+                  ),
                 ),
                 const SizedBox(height: Dimens.gapL),
                 IconField(

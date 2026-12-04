@@ -17,6 +17,7 @@ import '../../../domain/models/budget.dart';
 import '../../../domain/models/budget_alert.dart';
 import '../../../domain/models/budget_progress.dart';
 import '../../../domain/models/cycle_forecast.dart';
+import '../../../domain/models/fixed_costs.dart';
 import '../../../domain/models/spending_insight.dart';
 import '../../../domain/models/monthly_summary.dart';
 import '../../../domain/models/pay_cycle.dart';
@@ -256,11 +257,24 @@ class HomeViewModel extends ChangeNotifier {
     if (_forecastDone) return _forecast;
     _forecastDone = true;
     if (_wallets.isEmpty) return _forecast = null;
+    final c = cycle;
+    final fixedCategories = FixedCosts.categories(_budgets);
     return _forecast = CycleForecast.compute(
-      cycle: cycle,
+      cycle: c,
       now: _clock(),
       balance: WalletBalance.total(_wallets),
       transactions: _all,
+      toPay: FixedCosts.toPay(
+        cycle: c,
+        budgets: _budgets,
+        transactions: _all,
+        bills: _bills,
+      ),
+      isFixedPayment: (t) => FixedCosts.isPayment(
+        t,
+        fixedCategories: fixedCategories,
+        bills: _bills,
+      ),
     );
   }
 

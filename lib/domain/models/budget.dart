@@ -1,4 +1,7 @@
 /// A spending limit for one expense category, per pay cycle.
+///
+/// A [fixed] budget is a cost paid in one go each cycle (rent, Netflix,
+/// Spotify): it is either paid or not, so it is never spread per day.
 class Budget {
   const Budget({
     required this.id,
@@ -7,6 +10,7 @@ class Budget {
     required this.categoryColor,
     required this.limit,
     this.rolloverFrom,
+    this.fixed = false,
   });
 
   final String id;
@@ -27,6 +31,11 @@ class Budget {
   /// Whether leftovers carry into the next pay cycle.
   bool get rollsOver => rolloverFrom != null;
 
+  /// Paid in one go each cycle (rent, subscriptions): shown as paid or not
+  /// paid, with no daily pace, and kept aside from what is safe to spend
+  /// until it is paid. A fixed budget never carries over.
+  final bool fixed;
+
   /// A copy with the given fields changed. Pass [clearRollover] to switch
   /// carrying over off.
   Budget copyWith({
@@ -37,6 +46,7 @@ class Budget {
     double? limit,
     DateTime? rolloverFrom,
     bool clearRollover = false,
+    bool? fixed,
   }) => Budget(
     id: id ?? this.id,
     categoryName: categoryName ?? this.categoryName,
@@ -44,6 +54,7 @@ class Budget {
     categoryColor: categoryColor ?? this.categoryColor,
     limit: limit ?? this.limit,
     rolloverFrom: clearRollover ? null : rolloverFrom ?? this.rolloverFrom,
+    fixed: fixed ?? this.fixed,
   );
 
   @override
@@ -54,7 +65,8 @@ class Budget {
       other.categoryIcon == categoryIcon &&
       other.categoryColor == categoryColor &&
       other.limit == limit &&
-      other.rolloverFrom == rolloverFrom;
+      other.rolloverFrom == rolloverFrom &&
+      other.fixed == fixed;
 
   @override
   int get hashCode => Object.hash(
@@ -64,10 +76,12 @@ class Budget {
     categoryColor,
     limit,
     rolloverFrom,
+    fixed,
   );
 
   @override
   String toString() =>
       'Budget($categoryName, limit: $limit'
-      '${rollsOver ? ', rolls over' : ''})';
+      '${rollsOver ? ', rolls over' : ''}'
+      '${fixed ? ', fixed' : ''})';
 }

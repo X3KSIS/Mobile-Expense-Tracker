@@ -205,6 +205,11 @@ void main() {
     final rolling = _ok(await repo.getBudgets()).first;
     await repo.saveBudget(rolling.copyWith(clearRollover: true));
     expect(_ok(await repo.getBudgets()).first.rolloverFrom, isNull);
+
+    // Paid in one go is kept.
+    final fixed = _ok(await repo.getBudgets()).first.copyWith(fixed: true);
+    await repo.saveBudget(fixed);
+    expect(_ok(await repo.getBudgets()).first.fixed, isTrue);
   });
 
   test('debts keep their repayments, and deleting takes both', () async {

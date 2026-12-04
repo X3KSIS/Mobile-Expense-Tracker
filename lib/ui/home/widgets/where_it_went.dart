@@ -164,11 +164,17 @@ class _Detail extends StatelessWidget {
       BudgetStatus.nearLimit => StatusTone.warning,
       _ => null,
     };
-    final budgetText = budget == null
-        ? null
-        : budget.isOverLimit
-        ? 'over budget by ${formatZmw(budget.overBy)}'
-        : '${budget.percentRounded}% of budget';
+    final budgetText = switch (budget) {
+      null => null,
+      BudgetProgress(isFixed: true) => switch (budget.paymentStatus) {
+        PaymentStatus.paid => 'paid',
+        PaymentStatus.partlyPaid => '${formatZmw(budget.toPay)} to pay',
+        PaymentStatus.notPaid => 'not paid yet',
+      },
+      BudgetProgress(isOverLimit: true) =>
+        'over budget by ${formatZmw(budget.overBy)}',
+      _ => '${budget.percentRounded}% of budget',
+    };
     return Row(
       children: [
         if (tone != null) ...[

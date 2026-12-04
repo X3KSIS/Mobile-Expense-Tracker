@@ -70,6 +70,7 @@ void main() {
         icon: 'housing',
         limit: '4,000',
         rollover: false,
+        fixed: false,
       ));
       await viewModel.load.execute();
 
@@ -93,6 +94,7 @@ void main() {
         icon: airtime.categoryIcon,
         limit: '100',
         rollover: false,
+        fixed: false,
       ));
       await viewModel.load.execute();
       final edited = viewModel.progress.firstWhere(
@@ -100,6 +102,45 @@ void main() {
       );
       expect(edited.isOverLimit, isTrue);
       expect(viewModel.overCount, 1);
+    });
+
+    test('a fixed budget is paid or not, never spread per day', () async {
+      final (:viewModel, :transactions) = build();
+      await viewModel.load.execute();
+      final dayToDay = viewModel.safePerDay;
+
+      await viewModel.save.execute((
+        budget: null,
+        name: 'Netflix',
+        icon: 'entertainment',
+        limit: '200',
+        // Ignored: a fixed cost has nothing to carry over.
+        rollover: true,
+        fixed: true,
+      ));
+      await viewModel.load.execute();
+      BudgetProgress netflix() => viewModel.progress.firstWhere(
+        (p) => p.budget.categoryName == 'Netflix',
+      );
+
+      expect(netflix().isFixed, isTrue);
+      expect(netflix().budget.rollsOver, isFalse);
+      expect(netflix().paymentStatus, PaymentStatus.notPaid);
+      expect(viewModel.fixedToPay, 200);
+      // Its 200 isn't added to what can be spent per day.
+      expect(viewModel.safePerDay, closeTo(dayToDay, 0.001));
+
+      await viewModel.markPaid.execute(netflix());
+      await viewModel.load.execute();
+
+      expect(viewModel.markPaid.completed, isTrue);
+      expect(netflix().paymentStatus, PaymentStatus.paid);
+      expect(viewModel.fixedToPay, 0);
+      final all = (await transactions.getTransactions()) as Ok;
+      expect(
+        (all.value as List).where((t) => t.categoryName == 'Netflix'),
+        hasLength(1),
+      );
     });
 
     test(
@@ -119,6 +160,7 @@ void main() {
             icon: b.categoryIcon,
             limit: formatWhole(b.limit),
             rollover: rollover,
+            fixed: false,
           ));
           await viewModel.load.execute();
         }
@@ -177,6 +219,7 @@ void main() {
           icon: 'pocket_money',
           limit: '500',
           rollover: false,
+          fixed: false,
         ));
         await viewModel.load.execute();
 
@@ -202,6 +245,7 @@ void main() {
         icon: 'phone',
         limit: '300',
         rollover: false,
+        fixed: false,
       ));
       await viewModel.load.execute();
 
@@ -224,6 +268,7 @@ void main() {
         icon: 'groceries',
         limit: '100',
         rollover: false,
+        fixed: false,
       ));
 
       expect(viewModel.save.error, isTrue);

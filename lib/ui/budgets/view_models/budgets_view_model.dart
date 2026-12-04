@@ -9,6 +9,7 @@ import '../../../domain/models/budget_progress.dart';
 import '../../../domain/models/pay_cycle.dart';
 import '../../../domain/models/transaction.dart';
 import '../../../domain/models/transaction_category.dart';
+import '../../../domain/models/transaction_draft.dart';
 import '../../../utils/command.dart';
 import '../../../utils/currency.dart';
 import '../../../utils/result.dart';
@@ -24,6 +25,10 @@ typedef BudgetInput = ({
 
   /// Whether what is left carries into the next pay cycle.
   bool rollover,
+
+  /// Paid in one go each cycle (rent, subscriptions): paid or not paid,
+  /// never spread per day. A fixed budget doesn't carry over.
+  bool fixed,
 });
 
 /// Why a budget change was refused.
@@ -78,6 +83,7 @@ class BudgetsViewModel extends ChangeNotifier {
     save = Command1<void, BudgetInput>(_save);
     delete = Command1<void, String>(_delete);
     reorder = Command1<void, (int, int)>(_reorder);
+    markPaid = Command1<void, BudgetProgress>(_markPaid);
   }
 
   final BudgetRepository _budgetRepository;
@@ -93,6 +99,10 @@ class BudgetsViewModel extends ChangeNotifier {
   /// Moves the budget at the first index so it ends up at the second.
   /// The new order shows straight away and is then saved.
   late final Command1<void, (int, int)> reorder;
+
+  /// Records what is still to pay on a fixed budget (rent, a subscription)
+  /// as an expense today, from the default wallet, so it shows as paid.
+  late final Command1<void, BudgetProgress> markPaid;
 
   List<BudgetProgress> _progress = const [];
   List<TransactionCategory> _expenseCategories = const [];
@@ -136,8 +146,21 @@ class BudgetsViewModel extends ChangeNotifier {
   double plannedByToday(BudgetProgress progress) =>
       progress.limit * cycleFraction;
 
-  /// What can be spent each day across all budgets until payday.
-  double get safePerDay => totalRemaining / daysLeft;
+  /// Budgets spent day by day: those not paid in one go.
+  Iterable<BudgetProgress> get _dayToDay => _progress.where((p) => !p.isFixed);
+
+  /// What can be spent each day across the day-to-day budgets until
+  /// payday. Fixed ones (rent, subscriptions) are paid in one go, so they
+  /// aren't spread per day.
+  double get safePerDay =>
+      _dayToDay.fold<double>(0, (sum, p) => sum + p.remaining) / daysLeft;
+
+  /// Whether any budget is spent day by day, so a per-day figure means
+  /// something.
+  bool get hasDayToDay => _dayToDay.isNotEmpty;
+
+  /// Still to pay this cycle on the fixed budgets.
+  double get fixedToPay => _progress.fold(0, (sum, p) => sum + p.toPay);
 
   /// Budgets near or over their limit.
   int get attentionCount => _progress.where((p) => p.needsAttention).length;
@@ -319,8 +342,9 @@ class BudgetsViewModel extends ChangeNotifier {
         return Result.error(error);
     }
 
-    // Carrying over counts from the cycle it was switched on in.
-    final rolloverFrom = input.rollover
+    // Carrying over counts from the cycle it was switched on in. A fixed
+    // budget is paid in one go, so it never carries over.
+    final rolloverFrom = input.rollover && !input.fixed
         ? existing?.rolloverFrom ?? cycle.start
         : null;
     final budget =
@@ -331,6 +355,7 @@ class BudgetsViewModel extends ChangeNotifier {
           limit: limit,
           rolloverFrom: rolloverFrom,
           clearRollover: rolloverFrom == null,
+          fixed: input.fixed,
         ) ??
         Budget(
           id: '',
@@ -339,6 +364,7 @@ class BudgetsViewModel extends ChangeNotifier {
           categoryColor: category.color,
           limit: limit,
           rolloverFrom: rolloverFrom,
+          fixed: input.fixed,
         );
     final result = await _budgetRepository.saveBudget(budget);
     return switch (result) {
@@ -416,6 +442,37 @@ class BudgetsViewModel extends ChangeNotifier {
     ]);
   }
 
+  Future<Result<void>> _markPaid(BudgetProgress progress) async {
+    final budget = progress.budget;
+    final amount = progress.toPay;
+    if (!progress.isFixed || amount <= 0) {
+      return Result.error(Exception('Nothing to pay on ${budget.id}'));
+    }
+    final category =
+        categoryNamed(budget.categoryName) ??
+        TransactionCategory(
+          id: '',
+          name: budget.categoryName,
+          icon: budget.categoryIcon,
+          color: budget.categoryColor,
+          type: TransactionType.expense,
+        );
+    final added = await _transactionRepository.addTransaction(
+      TransactionDraft(
+        title: budget.categoryName,
+        amount: amount,
+        category: category,
+        date: _clock(),
+        walletId:
+            _settingsRepository.defaultWalletId ?? Transaction.defaultWalletId,
+      ),
+    );
+    return switch (added) {
+      Ok() => const Result.ok(null),
+      Error(:final error) => Result.error(error),
+    };
+  }
+
   void _notify() {
     if (!_disposed) notifyListeners();
   }
@@ -430,6 +487,7 @@ class BudgetsViewModel extends ChangeNotifier {
     save.dispose();
     delete.dispose();
     reorder.dispose();
+    markPaid.dispose();
     super.dispose();
   }
 }

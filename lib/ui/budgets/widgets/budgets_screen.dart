@@ -3,6 +3,8 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../domain/models/budget_progress.dart';
+import '../../../utils/currency.dart';
 import '../../../utils/dates.dart';
 import '../../core/themes/dimens.dart';
 import '../../core/themes/motion.dart';
@@ -33,7 +35,11 @@ class BudgetsScreen extends StatelessWidget {
       body: SafeArea(
         bottom: false,
         child: ListenableBuilder(
-          listenable: Listenable.merge([viewModel, viewModel.load]),
+          listenable: Listenable.merge([
+            viewModel,
+            viewModel.load,
+            viewModel.markPaid,
+          ]),
           builder: (context, _) => FadeSwitcher(
             animateSize: false,
             child: viewModel.isLoading
@@ -131,7 +137,8 @@ class _TopSection extends StatelessWidget {
         remaining: viewModel.totalRemaining,
         percentUsed: viewModel.totalPercentUsed,
         cycleFraction: viewModel.cycleFraction,
-        safePerDay: viewModel.safePerDay,
+        safePerDay: viewModel.hasDayToDay ? viewModel.safePerDay : null,
+        fixedToPay: viewModel.fixedToPay,
         daysLeft: viewModel.daysLeft,
         attentionCount: viewModel.attentionCount,
       ),
@@ -171,11 +178,35 @@ class _BudgetList extends StatelessWidget {
                 viewModel: viewModel,
                 budget: progress.budget,
               ),
+              onMarkPaid: viewModel.markPaid.running
+                  ? null
+                  : () => _markPaid(context, progress),
             ),
           ),
         );
       },
     );
+  }
+
+  /// Records the payment of a fixed budget and says how it went.
+  Future<void> _markPaid(BuildContext context, BudgetProgress progress) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final amount = progress.toPay;
+    await viewModel.markPaid.execute(progress);
+    final ok = viewModel.markPaid.completed;
+    viewModel.markPaid.clearResult();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            ok
+                ? '${progress.budget.categoryName} marked paid: '
+                      '${formatZmw(amount)} recorded'
+                : "Couldn't record the payment. Please try again.",
+          ),
+        ),
+      );
   }
 
   /// The dragged card grows by 5 % and lifts onto a soft shadow.

@@ -89,6 +89,10 @@ class Budgets extends Table with SyncColumns {
   /// when the budget starts fresh every cycle.
   DateTimeColumn get rolloverFrom => dateTime().nullable()();
 
+  /// Paid in one go each cycle (rent, subscriptions) rather than spent
+  /// day by day.
+  BoolColumn get fixed => boolean().withDefault(const Constant(false))();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -372,7 +376,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'expense_tracker'));
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -432,6 +436,9 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(debts);
         await m.createTable(debtPayments);
         await m.addColumn(profiles, profiles.debtsEnabled);
+      }
+      if (from < 16) {
+        await m.addColumn(budgets, budgets.fixed);
       }
     },
   );

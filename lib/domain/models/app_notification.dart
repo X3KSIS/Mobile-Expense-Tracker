@@ -130,7 +130,8 @@ abstract final class SpendingNotifications {
   ) sync* {
     final key = _day(start);
     for (final budget in budgets) {
-      if (budget.limit <= 0) continue;
+      // Paying a fixed cost (rent, a subscription) uses all of it by design.
+      if (budget.limit <= 0 || budget.fixed) continue;
       // Includes what a rolling-over budget carried in.
       final carried = BudgetProgress.carriedInto(budget, transactions, start);
       final limit = budget.limit + carried;
