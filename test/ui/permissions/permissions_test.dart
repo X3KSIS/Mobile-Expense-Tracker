@@ -57,13 +57,21 @@ void main() {
     expect(find.text('Allowed'), findsOneWidget);
     expect(find.text('Not allowed'), findsNWidgets(2));
 
-    await tester.ensureVisible(find.text('Allow the next one'));
+    await tester.scrollUntilVisible(
+      find.text('Allow the next one'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Allow the next one'));
     await tester.pumpAndSettle();
     expect(repo.requests[PhonePermission.paymentMessages], 1);
 
-    await tester.ensureVisible(find.text('Allow it'));
+    await tester.scrollUntilVisible(
+      find.text('Allow it'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Allow it'));
     await tester.pumpAndSettle();
