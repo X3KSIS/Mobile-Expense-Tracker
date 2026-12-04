@@ -95,7 +95,7 @@ Session 16 worked through the user's list from phone screenshots (custom budgets
 
 ### Workflow
 
-- **Commit and push** each feature once the user has checked it on the phone (`git push origin main`), in logical steps that each build. Never add AI attribution.
+- **Commit and push incrementally** (`git push origin main`): every finished step, straight away, in logical commits that each build (user's request, 4 Dec). Never add AI attribution.
 - **New packages need approval.** In use: `provider`, `go_router`, `intl`, `notification_listener_service`, `google_mlkit_text_recognition`, `drift`, `drift_flutter`, `supabase_flutter`, `image_picker`, `share_plus`, `local_auth`, `flutter_local_notifications` (^22), `timezone`, `connectivity_plus`, plus dev tools.
 - **Rules:** `flutter analyze` at zero, tests with every change, render new screens in light and dark.
 - **Data:** every new kind of data needs a Drift table or column (bump `schemaVersion`), a Supabase migration with RLS, grants and the sync guard, an entry in the sync table list, and the user running the migration before testing.
@@ -370,3 +370,4 @@ Session 16 worked through the user's list from phone screenshots (custom budgets
 - Home "Safe to spend today" keeps aside what fixed costs still need before payday (`FixedCosts.toPay`: unpaid fixed budgets, plus each time a bill falls due before payday, overdue included, not counting a bill under a fixed budget's category twice), and leaves payments of them out of the daily average (`FixedCosts.isPayment`), so rent day doesn't look like an expensive day. The footer says "After ZMW … of bills still to pay"; "Bills need it all" when they do.
 - 474 tests, analyze clean. Migration 16 applied 4 Dec (run from the SQL Editor through Claude in Chrome). Not yet checked on the phone.
 - **Data privacy (user's decision: option 1).** No app-level encryption: data is encrypted in transit and at rest on Supabase, but the project owner can read it in the dashboard. The app says so in Profile → Help → "Who can see my data?". Help also explains "Paid in one go" and the new safe-to-spend. Still to do by the user: two-factor sign-in on the Supabase account.
+- **Security pass** (asked for: what can improve security). Server side checked: RLS on every table, no service_role key in the app, security definer functions pin `search_path`, `supabase.json` ignored. Android backup turned off (`allowBackup="false"` plus `data_extraction_rules.xml` excluding everything from cloud backup and phone-to-phone transfer), so the on-phone database and session can't be copied off the phone. Still open for the user: Supabase 2FA, server-side password minimum, a permanent release key and real app id.
