@@ -8,7 +8,6 @@
     <!-- Reminders and bill alerts (Android 13+ asks the user). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Payment messages: ask not to be stopped in the background. -->
-    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <application
         android:label="Expense Tracker"
         android:name="${applicationName}"

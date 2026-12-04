@@ -33,7 +33,9 @@ class MainActivity : FlutterFragmentActivity() {
             }
 
         // Battery: whether the phone may stop the app in the background
-        // (which would miss payment messages), and asking it not to.
+        // (which would miss payment messages), and opening the settings to
+        // stop it. The app doesn't ask directly: the permission for that
+        // pop-up makes Play Protect treat sideloaded apps as suspicious.
         MethodChannel(messenger, "expense_tracker/battery")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -52,25 +54,19 @@ class MainActivity : FlutterFragmentActivity() {
         return power.isIgnoringBatteryOptimizations(packageName)
     }
 
+    // Opens the phone's list of apps and their battery optimisation, where
+    // the user picks this app and turns it off. Phones without that list get
+    // the app's own settings page.
     private fun requestUnrestricted() {
-        val ask = Intent(
-            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-            Uri.parse("package:$packageName"),
-        )
         try {
-            startActivity(ask)
+            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
         } catch (e: Exception) {
-            // Some phones hide that dialog: open the battery list instead.
-            try {
-                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-            } catch (ignored: Exception) {
-                startActivity(
-                    Intent(
-                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        Uri.parse("package:$packageName"),
-                    ),
-                )
-            }
+            startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:$packageName"),
+                ),
+            )
         }
     }
 }

@@ -26,9 +26,10 @@ class BatteryService {
     }
   }
 
-  /// Shows the phone's "Let the app always run in the background?"
-  /// dialog (or its battery settings). The answer comes back later: check
-  /// again when the app resumes.
+  /// Opens the phone's battery optimisation list, where the user picks
+  /// this app and turns optimisation off (or the app's settings page on
+  /// phones without that list). The answer comes back later: check again
+  /// when the app resumes.
   Future<void> requestUnrestricted() async {
     if (!isSupported) return;
     try {

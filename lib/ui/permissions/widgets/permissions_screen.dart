@@ -34,8 +34,10 @@ _Info _infoFor(PhonePermission p) => switch (p) {
     title: 'Run in the background',
     why:
         'Stops the phone closing the app to save battery, which would '
-        'miss payment messages. On TECNO phones, also turn on Auto-start '
-        'for the app in Phone Master.',
+        'miss payment messages. Allow opens the battery list: choose All '
+        "apps, find Expense Tracker and pick Don't optimise (or "
+        'Unrestricted). On TECNO phones, also turn on Auto-start for the '
+        'app in Phone Master.',
   ),
 };
 
