@@ -52,7 +52,7 @@ Session 16 worked through the user's list from phone screenshots (custom budgets
 ### Backend (Supabase)
 
 - **Project:** "X3KSIS's Project", ref `ambfmaujbnraqiujckoh`, eu-west-1, free plan. Dashboard: https://supabase.com/dashboard/project/ambfmaujbnraqiujckoh
-- **Migrations** (paste a file's *contents* into the SQL Editor, not its path; copying it to the clipboard with `Get-Content -Raw -Encoding UTF8 <file> | Set-Clipboard` is easiest). **1 to 15 applied:**
+- **Migrations** (paste a file's *contents* into the SQL Editor, not its path; copying it to the clipboard with `Get-Content -Raw -Encoding UTF8 <file> | Set-Clipboard` is easiest). **1 to 17 applied:**
   1. `20261127000000_init.sql`: tables, RLS, `sync_guard`, new-user seeding.
   2. `20261128000000_preferences.sql`.
   3. `20261128010000_profile_photos.sql` (`avatars` bucket).
@@ -69,7 +69,7 @@ Session 16 worked through the user's list from phone screenshots (custom budgets
   14. `20261203010000_shopping_lists.sql`: `shopping_lists` and `grocery_items.list_id`. Applied.
   15. `20261203020000_debts.sql`: `debts`, `debt_payments` and `profiles.debts_enabled`. Applied.
   16. `20261204000000_fixed_budgets.sql`: `budgets.fixed`. Applied (4 Dec).
-  17. `20261204010000_security_advisor_fixes.sql`: pins `sync_guard`'s search_path, stops the API calling `handle_new_user`. **Not applied yet.**
+  17. `20261204010000_security_advisor_fixes.sql`: pins `sync_guard`'s search_path, stops the API calling `handle_new_user`. Applied (4 Dec, through Claude in Chrome).
 - **An unapplied migration breaks all sync** (the app shows "Couldn't sync"). Check a table or column with `curl -H "apikey: <publishable key>" <url>/rest/v1/<table>?select=<col>&limit=1`: PGRST205 or 42703 means missing, 42501 (permission denied) means it exists.
 - **Edge Function** `sign-in-with-username` (`supabase/functions/`), deployed with Verify JWT off.
 - **New tables need explicit grants** (`grant select, insert, update ... to authenticated`): this project grants nothing by default.
@@ -372,4 +372,4 @@ Session 16 worked through the user's list from phone screenshots (custom budgets
 - 474 tests, analyze clean. Migration 16 applied 4 Dec (run from the SQL Editor through Claude in Chrome). Not yet checked on the phone.
 - **Data privacy (user's decision: option 1).** No app-level encryption: data is encrypted in transit and at rest on Supabase, but the project owner can read it in the dashboard. The app says so in Profile → Help → "Who can see my data?". Help also explains "Paid in one go" and the new safe-to-spend. Still to do by the user: two-factor sign-in on the Supabase account.
 - **Security pass** (asked for: what can improve security). Server side checked: RLS on every table, no service_role key in the app, security definer functions pin `search_path`, `supabase.json` ignored. Android backup turned off (`allowBackup="false"` plus `data_extraction_rules.xml` excluding everything from cloud backup and phone-to-phone transfer), so the on-phone database and session can't be copied off the phone. Still open for the user: Supabase 2FA, server-side password minimum, a permanent release key and real app id.
-- **Security Advisor** (4 Dec): 0 errors, 4 warnings. `sync_guard` without a fixed search_path and `handle_new_user` callable by anon and signed-in users are fixed in migration 17. "Leaked password protection disabled" needs the Pro plan.
+- **Security Advisor** (4 Dec): 0 errors, 4 warnings. `sync_guard` without a fixed search_path and `handle_new_user` callable by anon and signed-in users are fixed in migration 17 (applied; check returned true, true). Rerun: 0 errors, 1 warning left, "Leaked password protection disabled", which needs the Pro plan. Worth confirming a new sign-up still gets its profile, categories and Cash wallet.
